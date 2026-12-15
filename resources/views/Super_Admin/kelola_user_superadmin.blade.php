@@ -32,10 +32,7 @@
 <body class="bg-[#f4f7f6] flex font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen w-full min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f6] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f6] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-bold text-gray-900">Super Admin</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i>
@@ -86,9 +83,7 @@
                                 <th class="px-4 py-4 text-sm font-bold text-indigo-900">Role</th>
                                 <th class="px-4 py-4 text-sm font-bold text-indigo-900">Kelompok Kerja</th>
                                 <th class="px-4 py-4 text-sm font-bold text-indigo-900">Status Akun</th>
-                                @if ($deleteMode)
-                                    <th class="px-4 py-4 text-sm font-bold text-indigo-900 text-center">Aksi</th>
-                                @endif
+                                <th class="px-4 py-4 text-center text-sm font-bold text-indigo-900">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -104,19 +99,22 @@
                                             <span class="h-1.5 w-1.5 rounded-full {{ $user->status === 'active' ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
                                         </span>
                                     </td>
-                                    @if ($deleteMode)
-                                        <td class="px-4 py-4 text-center">
+                                    <td class="px-4 py-4 text-center">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <button type="button" data-edit-action="{{ route('superadmin.users.update', $user) }}" data-edit-name="{{ $user->name }}" data-edit-username="{{ $user->username }}" data-edit-role-id="{{ $user->role_id }}" data-edit-pokja-id="{{ $user->pokja_id }}" data-edit-status="{{ $user->status }}" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700">Edit</button>
+                                            @if ($deleteMode)
                                             @if ($user->id !== auth()->id())
                                                 <button type="button" data-delete-action="{{ route('superadmin.users.delete', $user) }}" class="rounded-md bg-red-600 px-3 py-1.5 text-xs font-bold text-white transition hover:scale-[1.02] hover:bg-red-700">Hapus</button>
                                             @else
                                                 <span class="text-xs text-gray-400">Akun aktif</span>
                                             @endif
-                                        </td>
-                                    @endif
+                                            @endif
+                                        </div>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="{{ $deleteMode ? 6 : 5 }}" class="p-10 text-center text-sm text-gray-500">Belum ada user.</td>
+                                    <td colspan="6" class="p-10 text-center text-sm text-gray-500">Belum ada user.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -130,7 +128,10 @@
         </div>
     </main>
 
-    <div id="modal-tambah-user" class="{{ $errors->any() ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
+    @php
+        $editModalUser = old('edit_user_id') ? $users->firstWhere('id', old('edit_user_id')) : null;
+    @endphp
+    <div id="modal-tambah-user" class="{{ $errors->any() && !old('edit_user_id') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
         <div class="modal-panel w-full max-w-md rounded-[28px] bg-white p-6 shadow-[0_25px_80px_rgba(15,23,42,0.18)] scale-95 opacity-0 transition-all duration-300 ease-out">
             <div class="mb-6 flex items-center justify-between">
                 <h2 class="text-2xl font-bold text-gray-800">Tambah User</h2>
@@ -198,6 +199,83 @@
         </div>
     </div>
 
+    <div id="modal-edit-user" class="{{ $errors->any() && $editModalUser ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
+        <div class="modal-panel w-full max-w-md rounded-[28px] bg-white p-6 shadow-[0_25px_80px_rgba(15,23,42,0.18)] scale-95 opacity-0 transition-all duration-300 ease-out">
+            <div class="mb-6 flex items-center justify-between">
+                <h2 class="text-2xl font-bold text-gray-800">Edit User</h2>
+                <button type="button" class="close-modal-btn flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-600 transition hover:bg-gray-200 hover:text-gray-800" data-close="modal-edit-user" aria-label="Tutup popup">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form id="edit-user-form" method="POST" action="{{ $editModalUser ? route('superadmin.users.update', $editModalUser) : route('superadmin.users') }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="edit_user_id" value="{{ old('edit_user_id', $editModalUser?->id) }}">
+
+                <div>
+                    <input name="name" value="{{ old('name', $editModalUser?->name) }}" required placeholder="Nama User" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 placeholder:text-gray-400 transition-all duration-200 ease-in-out hover:border-blue-400 focus:border-blue-500 focus:outline-none {{ $errors->has('name') ? 'border-red-400' : '' }}">
+                    @error('name')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <input name="username" value="{{ old('username', $editModalUser?->username) }}" required placeholder="Username" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 placeholder:text-gray-400 transition-all duration-200 ease-in-out hover:border-blue-400 focus:border-blue-500 focus:outline-none {{ $errors->has('username') ? 'border-red-400' : '' }}">
+                    @error('username')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <input type="password" name="password" placeholder="Password baru (kosongkan jika tidak diubah)" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 placeholder:text-gray-400 transition-all duration-200 ease-in-out hover:border-blue-400 focus:border-blue-500 focus:outline-none {{ $errors->has('password') ? 'border-red-400' : '' }}">
+                    @error('password')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <select name="role_id" required class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none {{ $errors->has('role_id') ? 'border-red-400' : '' }}">
+                        <option value="">Pilih Role</option>
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->id }}" @selected((string) old('role_id', $editModalUser?->role_id) === (string) $role->id)>{{ $role->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('role_id')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <select name="pokja_id" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none {{ $errors->has('pokja_id') ? 'border-red-400' : '' }}">
+                        <option value="">Kelompok Kerja (opsional)</option>
+                        @foreach ($pokjas as $pokja)
+                            <option value="{{ $pokja->id }}" @selected((string) old('pokja_id', $editModalUser?->pokja_id) === (string) $pokja->id)>{{ $pokja->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('pokja_id')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <select name="status" required class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 focus:border-blue-500 focus:outline-none {{ $errors->has('status') ? 'border-red-400' : '' }}">
+                        <option value="active" @selected(old('status', $editModalUser?->status) === 'active')>Active</option>
+                        <option value="inactive" @selected(old('status', $editModalUser?->status) === 'inactive')>Inactive</option>
+                    </select>
+                    @error('status')
+                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="mt-6 flex items-center gap-3">
+                    <button type="button" class="close-modal-btn flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-bold text-gray-700 transition hover:bg-gray-50" data-close="modal-edit-user">Batal</button>
+                    <button type="submit" class="edit-submit-btn flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="modal-konfirmasi-hapus" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
         <div class="modal-panel w-full max-w-md rounded-[28px] bg-white px-8 py-7 shadow-[0_25px_80px_rgba(15,23,42,0.18)] scale-95 opacity-0 transition-all duration-300 ease-out">
             <div class="mb-4 flex justify-end">
@@ -252,15 +330,14 @@
             };
 
             const setCollapsed = (collapsed) => {
-                pageBody.classList.toggle('sidebar-collapsed', collapsed);
-                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-                localStorage.setItem('superadmin-sidebar-collapsed', String(collapsed));
+                pageBody.classList.remove('sidebar-collapsed');
+                localStorage.setItem('superadmin-sidebar-collapsed', 'false');
             };
 
             const closeMobileSidebar = () => {
                 pageBody.classList.remove('sidebar-mobile-open');
                 sidebarBackdrop.classList.add('hidden');
-                sidebarToggle.setAttribute('aria-expanded', 'false');
+                sidebarToggle?.setAttribute('aria-expanded', 'false');
             };
 
             if (desktopQuery.matches) {
@@ -268,17 +345,17 @@
                 if (savedWidth >= 220 && savedWidth <= 380) {
                     document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
                 }
-                setCollapsed(localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+                setCollapsed();
             }
 
-            sidebarToggle.addEventListener('click', () => {
+            sidebarToggle?.addEventListener('click', () => {
                 if (desktopQuery.matches) {
                     setCollapsed(!pageBody.classList.contains('sidebar-collapsed'));
                     return;
                 }
                 pageBody.classList.add('sidebar-mobile-open');
                 sidebarBackdrop.classList.remove('hidden');
-                sidebarToggle.setAttribute('aria-expanded', 'true');
+                sidebarToggle?.setAttribute('aria-expanded', 'true');
             });
 
             sidebarBackdrop.addEventListener('click', closeMobileSidebar);
@@ -289,7 +366,7 @@
                     if (savedWidth >= 220 && savedWidth <= 380) {
                         document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
                     }
-                    pageBody.classList.toggle('sidebar-collapsed', localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+                    pageBody.classList.remove('sidebar-collapsed');
                 } else {
                     pageBody.classList.remove('sidebar-collapsed');
                     closeMobileSidebar();
@@ -462,6 +539,23 @@
             openModal('modal-konfirmasi-hapus');
         }
 
+        function openEditModal(button) {
+            const form = document.getElementById('edit-user-form');
+            if (!form) {
+                return;
+            }
+
+            form.action = button.dataset.editAction;
+            form.querySelector('[name="edit_user_id"]').value = button.closest('tr')?.dataset.userId || '';
+            form.querySelector('[name="name"]').value = button.dataset.editName || '';
+            form.querySelector('[name="username"]').value = button.dataset.editUsername || '';
+            form.querySelector('[name="password"]').value = '';
+            form.querySelector('[name="role_id"]').value = button.dataset.editRoleId || '';
+            form.querySelector('[name="pokja_id"]').value = button.dataset.editPokjaId || '';
+            form.querySelector('[name="status"]').value = button.dataset.editStatus || 'active';
+            openModal('modal-edit-user');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.custom-select').forEach((selectWrapper) => {
                 syncCustomSelectValue(selectWrapper);
@@ -520,6 +614,17 @@
                 });
             }
 
+            const editUserForm = document.getElementById('edit-user-form');
+            if (editUserForm) {
+                editUserForm.addEventListener('submit', () => {
+                    const submitButton = editUserForm.querySelector('.edit-submit-btn');
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.textContent = 'Menyimpan...';
+                    }
+                });
+            }
+
             const deleteForm = document.getElementById('delete-user-form');
             if (deleteForm) {
                 deleteForm.addEventListener('submit', async (event) => {
@@ -572,6 +677,10 @@
                 });
             }
 
+            document.querySelectorAll('[data-edit-action]').forEach((button) => {
+                button.addEventListener('click', () => openEditModal(button));
+            });
+
             const deleteButtons = document.querySelectorAll('[data-delete-action]');
             deleteButtons.forEach((button) => {
                 button.addEventListener('click', () => {
@@ -584,6 +693,11 @@
             const successModal = document.getElementById('modal-sukses');
             if (successModal && successModal.classList.contains('flex')) {
                 setModalState('modal-sukses', true);
+            }
+
+            const editModal = document.getElementById('modal-edit-user');
+            if (editModal && editModal.classList.contains('flex')) {
+                setModalState('modal-edit-user', true);
             }
 
             const errorModal = document.getElementById('modal-error');
@@ -604,7 +718,6 @@
             });
         });
     </script>
-    <x-logout-confirmation />
 <style>
     .filter-dropdown-control {
         transition: border-color 180ms ease, box-shadow 180ms ease;

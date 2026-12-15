@@ -40,9 +40,9 @@ ta<!DOCTYPE html>
     <main id="superadmin-main" class="flex min-h-screen min-w-0 flex-1 flex-col">
         <header class="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#f4f7f6] px-5 py-5 sm:px-8">
             <div class="flex min-w-0 items-center gap-3">
-                <button type="button" data-sidebar-toggle aria-label="Buka navigasi" aria-expanded="false" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm md:hidden">
-                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
-                </button>
+                <a href="{{ route('superadmin.surat-masuk', $pokja->slug) }}" aria-label="Kembali ke Surat Masuk" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
+                </a>
                 <h1 class="truncate text-xl font-bold text-gray-900 sm:text-2xl">Balas Surat Peminjaman</h1>
             </div>
             <div class="flex shrink-0 items-center gap-3">
@@ -53,6 +53,9 @@ ta<!DOCTYPE html>
         <section class="w-full min-w-0 flex-1 px-5 pb-10 sm:px-8">
             @if (session('success'))
                 <div role="status" class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
             @endif
             <div class="mt-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
                 <h2 class="mb-5 text-2xl font-bold text-gray-900">Balas Surat Peminjaman</h2>
@@ -74,6 +77,10 @@ ta<!DOCTYPE html>
                         <dd class="mt-1 text-sm text-gray-700">{{ $klasifikasi ?? '-' }}</dd>
                     </div>
                     @if ($isPeminjaman)
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Nomor Dokumen</dt>
+                            <dd class="mt-1 text-sm text-gray-700">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</dd>
+                        </div>
                         <div>
                             <dt class="text-sm font-medium text-gray-500">Pengaju</dt>
                             <dd class="mt-1 text-sm text-gray-700">{{ $peminjaman->user?->name ?? '-' }}</dd>
@@ -164,9 +171,6 @@ ta<!DOCTYPE html>
                     @else
                         <span class="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-500">Lampiran tidak tersedia</span>
                     @endif
-                    <a href="{{ route('superadmin.surat-masuk', $pokja->slug) }}" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
-                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Kembali ke Surat Masuk
-                    </a>
                 </div>
             </div>
         </section>

@@ -63,13 +63,13 @@ class SuperadminPeminjamanController extends Controller
         $requester = User::query()
             ->where('pokja_id', $validated['pokja_id'])
             ->where('status', 'active')
-            ->whereHas('role', fn ($query) => $query->where('slug', 'admin_pokja'))
+            ->whereHas('role', fn ($query) => $query->where('slug', 'user'))
             ->orderBy('id')
             ->first();
 
         if (! $requester) {
             return back()
-                ->withErrors(['pokja_id' => 'Pokja yang dipilih belum memiliki akun Admin Pokja aktif.'])
+                ->withErrors(['pokja_id' => 'Pokja yang dipilih belum memiliki akun User aktif.'])
                 ->withInput();
         }
 
@@ -115,12 +115,6 @@ class SuperadminPeminjamanController extends Controller
     public function storeReply(Request $request, Peminjaman $peminjaman)
     {
         $validated = $request->validate([
-            'nama_surat' => ['required', 'string', 'max:255'],
-            'kategori_id' => ['required', 'integer', 'exists:jenis_surats,id'],
-            'sifat_surat_id' => ['required', 'integer', 'exists:sifat_surats,id'],
-            'klasifikasi_arsip_id' => ['required', 'integer', 'exists:klasifikasi_arsips,id'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'isi_balasan' => ['required', 'string', 'max:10000'],
             'lampiran_balasan' => ['nullable', 'file', 'mimes:pdf,doc,docx,zip,rar', 'max:5120'],
         ], [
@@ -131,28 +125,19 @@ class SuperadminPeminjamanController extends Controller
         $attachmentPath = null;
 
         try {
-            if ($request->hasFile('lampiran_balasan')) {
-                $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'public');
-                if (! is_string($attachmentPath) || $attachmentPath === '') {
-                    throw new \RuntimeException('Lampiran balasan gagal disimpan.');
-                }
-            }
-
-            DB::transaction(function () use ($peminjaman, $request, $validated, $attachmentPath): void {
+            DB::transaction(function () use ($peminjaman, $request, $validated, &$attachmentPath): void {
                 $lockedPeminjaman = Peminjaman::query()
                     ->whereKey($peminjaman->getKey())
                     ->whereIn('status', ['disetujui', 'aktif', 'selesai'])
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $lockedPeminjaman->update([
-                    'nama_surat' => $validated['nama_surat'],
-                    'kategori_id' => $validated['kategori_id'],
-                    'sifat_surat_id' => $validated['sifat_surat_id'],
-                    'klasifikasi_arsip_id' => $validated['klasifikasi_arsip_id'],
-                    'tanggal_mulai' => $validated['tanggal_mulai'],
-                    'tanggal_selesai' => $validated['tanggal_selesai'],
-                ]);
+                if ($request->hasFile('lampiran_balasan')) {
+                    $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'public');
+                    if (! is_string($attachmentPath) || $attachmentPath === '') {
+                        throw new \RuntimeException('Lampiran balasan gagal disimpan.');
+                    }
+                }
 
                 SuratMasukBalasan::create([
                     'arsip_id' => $lockedPeminjaman->arsip_id,
@@ -161,15 +146,23 @@ class SuperadminPeminjamanController extends Controller
                     'isi_balasan' => $validated['isi_balasan'],
                     'attachment_path' => $attachmentPath,
                 ]);
+
+                if ($lockedPeminjaman->status === 'disetujui') {
+                    $lockedPeminjaman->update(['status' => 'aktif']);
+                }
             });
         } catch (\Throwable $exception) {
             if ($attachmentPath && Storage::disk('public')->exists($attachmentPath)) {
                 Storage::disk('public')->delete($attachmentPath);
             }
 
-            throw $exception;
+            report($exception);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Balasan gagal disimpan. Periode peminjaman tidak berubah.');
         }
 
-        return back()->with('success', 'Balasan untuk peminjaman berhasil disimpan.');
+        return back()->with('success', 'Balasan peminjaman berhasil dikirim. Periode tetap sesuai pengajuan.');
     }
 }

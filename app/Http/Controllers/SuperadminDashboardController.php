@@ -10,7 +10,9 @@ use App\Models\KategoriArsip;
 use App\Models\KlasifikasiArsip;
 use App\Models\SifatSurat;
 use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -63,11 +65,11 @@ class SuperadminDashboardController extends Controller
         ]);
 
         $role = \App\Models\Role::findOrFail($validated['role_id']);
-        $pokjaId = in_array($role->slug, ['admin_pokja', 'ketua_pokja'], true)
+        $pokjaId = in_array($role->slug, ['user', 'ketua_pokja'], true)
             ? $validated['pokja_id']
             : null;
 
-        if (in_array($role->slug, ['admin_pokja', 'ketua_pokja'], true) && ! $pokjaId) {
+        if (in_array($role->slug, ['user', 'ketua_pokja'], true) && ! $pokjaId) {
             return back()->withInput()->withErrors(['pokja_id' => 'Pokja wajib dipilih untuk role ini.']);
         }
 
@@ -82,6 +84,54 @@ class SuperadminDashboardController extends Controller
         ]);
 
         return redirect()->route('superadmin.users')->with('success', 'User berhasil ditambahkan.');
+    }
+
+    public function updateUser(Request $request, User $user)
+    {
+        abort_unless(Auth::user()?->role?->slug === 'superadmin', 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:8'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'pokja_id' => ['nullable', 'exists:pokjas,id'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+        ], [
+            'username.unique' => 'Username sudah digunakan.',
+        ]);
+
+        $role = \App\Models\Role::findOrFail($validated['role_id']);
+        if ($user->is(Auth::user()) && ($role->slug !== 'superadmin' || $validated['status'] !== 'active')) {
+            return back()->withInput()->withErrors([
+                'role_id' => 'Akun Super Admin yang sedang digunakan tidak dapat dinonaktifkan atau diganti role.',
+            ]);
+        }
+
+        $pokjaId = in_array($role->slug, ['user', 'ketua_pokja'], true)
+            ? ($validated['pokja_id'] ?? null)
+            : null;
+
+        if (in_array($role->slug, ['user', 'ketua_pokja'], true) && ! $pokjaId) {
+            return back()->withInput()->withErrors(['pokja_id' => 'Pokja wajib dipilih untuk role ini.']);
+        }
+
+        $attributes = [
+            'name' => $validated['name'],
+            'username' => $validated['username'],
+            'email' => $validated['username'] . '@simarsip.local',
+            'role_id' => $validated['role_id'],
+            'pokja_id' => $pokjaId,
+            'status' => $validated['status'],
+        ];
+
+        if (! empty($validated['password'])) {
+            $attributes['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($attributes);
+
+        return redirect()->route('superadmin.users')->with('success', 'User berhasil diperbarui.');
     }
 
     public function deleteUser(User $user)
@@ -421,6 +471,25 @@ class SuperadminDashboardController extends Controller
         ]);
     }
 
+    public function showArchiveFile(Arsip $arsip)
+    {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        abort_unless($arsip->status !== 'dihapus', 404);
+        abort_unless($arsip->file_path && $disk->exists($arsip->file_path), 404);
+
+        return $disk->response(
+            $arsip->file_path,
+            basename($arsip->file_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
+    }
+
     public function deletionArchive(Request $request)
     {
         $request->merge(['sumber' => $request->query('sumber', 'semua')]);
@@ -466,6 +535,10 @@ class SuperadminDashboardController extends Controller
         return Arsip::with(['kategori', 'sifatSurat', 'klasifikasiArsip', 'pokja', 'uploader.role'])
             ->whereNotIn('status', ['dihapus'])
             ->when($filters['search'] !== '', fn ($builder) => $builder->where('nama_arsip', 'like', '%' . $filters['search'] . '%'))
+            ->when($filters['nomorDokumen'] !== '', fn ($builder) => $builder->whereRaw(
+                'LOWER(nomor_dokumen) LIKE ?',
+                [$this->searchLikePattern(mb_strtolower($filters['nomorDokumen']))]
+            ))
             ->when($filters['tanggal'], fn ($builder) => $builder->whereDate('created_at', $filters['tanggal']))
             ->when($filters['kategoriId'], fn ($builder) => $builder->where('kategori_arsip_id', $filters['kategoriId']))
             ->when($filters['sifatSuratId'], fn ($builder) => $builder->where('sifat_surat_id', $filters['sifatSuratId']))
@@ -484,6 +557,7 @@ class SuperadminDashboardController extends Controller
 
         return [
             'search' => trim((string) $request->query('search', '')),
+            'nomorDokumen' => trim((string) $request->query('nomor_dokumen', '')),
             'tanggal' => $request->query('tanggal'),
             'kategoriId' => $request->integer('kategori_id') ?: null,
             'sifatSuratId' => $request->integer('sifat_surat_id') ?: null,
@@ -507,6 +581,30 @@ class SuperadminDashboardController extends Controller
         ];
     }
 
+    public function notifications(Request $request)
+    {
+        $feed = $this->buildSuperadminNotificationFeed(null);
+        $items = $feed['notifications'];
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = 20;
+        $notifications = new LengthAwarePaginator(
+            $items->forPage($page, $perPage)->values(),
+            $items->count(),
+            $perPage,
+            $page,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
+
+        return view('Super_Admin.notifikasi_superadmin', [
+            'notifications' => $notifications,
+            'user' => Auth::user(),
+            'pokjas' => Pokja::orderBy('name')->get(),
+        ]);
+    }
+
     public function dashboard()
     {
         $user = Auth::user();
@@ -519,7 +617,7 @@ class SuperadminDashboardController extends Controller
 
         $totalUserAktif = User::where('status', 'active')
             ->whereHas('role', function ($query) {
-                $query->whereIn('slug', ['admin_pokja', 'ketua_pokja', 'admin_tu']);
+                $query->whereIn('slug', ['user', 'ketua_pokja', 'admin_tu']);
             })
             ->count();
 
@@ -533,10 +631,27 @@ class SuperadminDashboardController extends Controller
             ->get();
 
         $peminjamanTerbaru = Peminjaman::with(['user.pokja', 'kategori', 'arsip'])
+            ->readyForFinalValidation()
             ->latest('created_at')
             ->take(5)
             ->get();
 
+        $notificationFeed = $this->buildSuperadminNotificationFeed();
+
+        return view('Super_Admin.dashboard_superadmin', compact(
+            'user',
+            'totalArsip',
+            'totalPeminjamanAktif',
+            'totalUserAktif',
+            'totalPokja',
+            'pokjas',
+            'arsipTerbaru',
+            'peminjamanTerbaru'
+        ) + $notificationFeed);
+    }
+
+    private function buildSuperadminNotificationFeed(?int $limitPerCategory = 5): array
+    {
         $notificationSince = now()->subDays(7);
         $ketuaApproval = fn ($query) => $query
             ->where('status', 'disetujui')
@@ -545,7 +660,7 @@ class SuperadminDashboardController extends Controller
         $pendingValidationCount = Peminjaman::readyForFinalValidation()
             ->whereHas('validations', $ketuaApproval)
             ->count();
-        $pendingValidationNotifications = Peminjaman::with([
+        $pendingValidationQuery = Peminjaman::with([
                 'user.pokja',
                 'validations' => fn ($query) => $query
                     ->where('status', 'disetujui')
@@ -557,8 +672,8 @@ class SuperadminDashboardController extends Controller
             ->whereHas('validations', $ketuaApproval)
             ->withMax(['validations as ketua_validated_at' => $ketuaApproval], 'validated_at')
             ->orderByDesc('ketua_validated_at')
-            ->limit(5)
-            ->get();
+            ->when($limitPerCategory !== null, fn ($query) => $query->limit($limitPerCategory));
+        $pendingValidationNotifications = $pendingValidationQuery->get();
 
         $adminTuApproval = fn ($query) => $query
             ->where('status', 'disetujui')
@@ -580,7 +695,7 @@ class SuperadminDashboardController extends Controller
             ])
             ->withMax(['validations as admin_tu_validated_at' => $adminTuApproval], 'validated_at')
             ->orderByDesc('admin_tu_validated_at')
-            ->limit(5)
+            ->when($limitPerCategory !== null, fn ($query) => $query->limit($limitPerCategory))
             ->get();
 
         $adminTuRejection = fn ($query) => $query
@@ -602,7 +717,7 @@ class SuperadminDashboardController extends Controller
             ])
             ->withMax(['validations as admin_tu_validated_at' => $adminTuRejection], 'validated_at')
             ->orderByDesc('admin_tu_validated_at')
-            ->limit(5)
+            ->when($limitPerCategory !== null, fn ($query) => $query->limit($limitPerCategory))
             ->get();
 
         $notifications = $pendingValidationNotifications->map(fn (Peminjaman $peminjaman) => [
@@ -626,28 +741,19 @@ class SuperadminDashboardController extends Controller
             'url' => null,
         ]))
             ->sortByDesc('occurred_at')
-            ->take(5)
             ->values();
 
-        $notificationCount = $pendingValidationCount + $suratMasukNotificationCount + $rejectedByAdminTuCount;
-        $suratMasukIndexUrl = $suratMasukTerbaru->first()
-            ? route('superadmin.surat-masuk', $suratMasukTerbaru->first()->user->pokja->slug)
-            : null;
+        if ($limitPerCategory !== null) {
+            $notifications = $notifications->take($limitPerCategory)->values();
+        }
 
-        return view('Super_Admin.dashboard_superadmin', compact(
-            'user',
-            'totalArsip',
-            'totalPeminjamanAktif',
-            'totalUserAktif',
-            'totalPokja',
-            'pokjas',
-            'arsipTerbaru',
-            'peminjamanTerbaru',
+        $notificationCount = $pendingValidationCount + $suratMasukNotificationCount + $rejectedByAdminTuCount;
+
+        return compact(
             'notifications',
             'notificationCount',
             'pendingValidationCount',
-            'suratMasukNotificationCount',
-            'suratMasukIndexUrl'
-        ));
+            'suratMasukNotificationCount'
+        );
     }
 }

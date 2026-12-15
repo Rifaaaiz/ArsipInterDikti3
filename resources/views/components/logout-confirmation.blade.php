@@ -14,7 +14,7 @@
 </div>
 
 <script>
-    (() => {
+    document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('logout-confirmation');
         if (!modal) return;
 
@@ -65,7 +65,6 @@
             const currentLogo = brand.querySelector('img');
             if (currentLogo) {
                 currentLogo.src = "{{ asset('images/logo-wuri.webp') }}";
-                currentLogo.classList.add('h-10', 'w-10', 'rounded-lg', 'object-contain');
                 return;
             }
 
@@ -111,5 +110,5 @@
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !modal.classList.contains('hidden')) close();
         });
-    })();
+    });
 </script>

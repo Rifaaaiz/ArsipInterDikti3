@@ -30,10 +30,7 @@
 <body class="flex bg-[#f4f7f9] font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen w-full min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f9] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f9] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-bold text-gray-900">{{ auth()->user()?->name ?? 'Super Admin' }}</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i>
@@ -42,8 +39,8 @@
 
         <section class="w-full min-w-0 flex-1 px-5 pb-10 sm:px-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="{{ $returnToVital ? route('superadmin.arsip-vital.aktif') : route('superadmin.arsip.laporan') }}" aria-label="Kembali" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:border-blue-500 hover:text-blue-600">
-                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                <a href="{{ $returnToVital ? route('superadmin.arsip-vital.aktif') : route('superadmin.arsip.laporan') }}" aria-label="Kembali" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Edit File Kearsipan</h1>
             </div>
@@ -212,30 +209,8 @@
     </main>
 
     <script>
-        const sidebarToggle = document.getElementById('sidebar-toggle');
-        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
         const sidebarResizeHandle = document.getElementById('sidebar-resize-handle');
         const isMobileViewport = () => window.matchMedia('(max-width: 767px)').matches;
-
-        const setMobileSidebar = (open) => {
-            document.body.classList.toggle('sidebar-mobile-open', open);
-            sidebarBackdrop.classList.toggle('hidden', !open);
-            sidebarToggle.setAttribute('aria-expanded', String(open));
-        };
-
-        sidebarToggle.addEventListener('click', () => {
-            if (isMobileViewport()) {
-                setMobileSidebar(!document.body.classList.contains('sidebar-mobile-open'));
-                return;
-            }
-
-            const collapsed = document.body.classList.toggle('sidebar-collapsed');
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
-        sidebarBackdrop.addEventListener('click', () => setMobileSidebar(false));
-        window.addEventListener('resize', () => {
-            if (!isMobileViewport()) setMobileSidebar(false);
-        });
 
         let resizingSidebar = false;
         sidebarResizeHandle.addEventListener('pointerdown', (event) => {

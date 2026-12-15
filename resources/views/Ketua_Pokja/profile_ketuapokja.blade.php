@@ -43,7 +43,7 @@
                 </a>
 
                 <a href="{{ route('ketua.arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white hover:bg-gray-800 rounded-lg transition mt-2">

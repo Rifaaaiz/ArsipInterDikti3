@@ -165,7 +165,7 @@ class KetuaPokjaController extends Controller
             ->where(function ($query) use ($today) {
                 $query->whereIn('peminjamans.status', ['ditolak', 'selesai', 'dikembalikan'])
                     ->orWhere(function ($expiredQuery) use ($today) {
-                        $expiredQuery->whereIn('peminjamans.status', ['aktif', 'disetujui'])
+                        $expiredQuery->where('peminjamans.status', 'aktif')
                             ->whereDate('peminjamans.tanggal_selesai', '<', $today);
                     });
             })
@@ -176,7 +176,13 @@ class KetuaPokjaController extends Controller
                         ->orWhereRaw('LOWER(arsip_peminjaman.nama_arsip) LIKE ?', [$pattern]);
                 });
             })
-            ->when($nomorDokumen !== '', fn ($query) => $query->whereRaw('LOWER(arsip_peminjaman.nomor_dokumen) LIKE ?', ['%' . mb_strtolower($nomorDokumen) . '%']))
+            ->when($nomorDokumen !== '', function ($query) use ($nomorDokumen) {
+                $pattern = '%' . mb_strtolower($nomorDokumen) . '%';
+                $query->where(function ($numberQuery) use ($pattern) {
+                    $numberQuery->whereRaw('LOWER(peminjamans.nomor_dokumen) LIKE ?', [$pattern])
+                        ->orWhereRaw('LOWER(arsip_peminjaman.nomor_dokumen) LIKE ?', [$pattern]);
+                });
+            })
             ->when($jenisSuratId, fn ($query) => $query->where(function ($jenisQuery) use ($jenisSuratId) {
                 $jenisQuery->where('peminjamans.kategori_id', $jenisSuratId)
                     ->orWhere('arsip_peminjaman.kategori_arsip_id', $jenisSuratId);
@@ -200,13 +206,13 @@ class KetuaPokjaController extends Controller
                 DB::raw("'peminjaman' as jenis"),
                 'peminjamans.id',
                 DB::raw('COALESCE(arsip_peminjaman.nama_arsip, peminjamans.nama_surat) as nama'),
-                'arsip_peminjaman.nomor_dokumen',
+                DB::raw('COALESCE(peminjamans.nomor_dokumen, arsip_peminjaman.nomor_dokumen) as nomor_dokumen'),
                 DB::raw('COALESCE(jenis_peminjaman.name, jenis_arsip_peminjaman.name) as jenis_surat'),
                 DB::raw('COALESCE(sifat_peminjaman.name, sifat_arsip_peminjaman.name) as sifat_surat'),
                 'pokja_peminjaman.name as pokja',
                 DB::raw('COALESCE(klasifikasi_peminjaman.kode, klasifikasi_arsip_peminjaman.kode) as kode_klasifikasi'),
                 'peminjamans.updated_at as tanggal',
-                DB::raw("CASE WHEN peminjamans.status IN ('aktif', 'disetujui') AND peminjamans.tanggal_selesai < '{$today}' THEN 'selesai' ELSE peminjamans.status END as status"),
+                DB::raw("CASE WHEN peminjamans.status = 'aktif' AND peminjamans.tanggal_selesai < '{$today}' THEN 'selesai' ELSE peminjamans.status END as status"),
                 DB::raw('COALESCE(peminjamans.file_pengajuan, arsip_peminjaman.file_path) as file_path'),
             ]);
 
@@ -356,7 +362,10 @@ class KetuaPokjaController extends Controller
             })
             ->when($nomorDokumen !== '', function ($query) use ($nomorDokumen) {
                 $pattern = $this->searchLikePattern(mb_strtolower($nomorDokumen));
-                $query->whereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereRaw('LOWER(nomor_dokumen) LIKE ?', [$pattern]));
+                $query->where(function ($numberQuery) use ($pattern) {
+                    $numberQuery->whereRaw('LOWER(peminjamans.nomor_dokumen) LIKE ?', [$pattern])
+                        ->orWhereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereRaw('LOWER(nomor_dokumen) LIKE ?', [$pattern]));
+                });
             })
             ->when($filters['jenis_surat_id'] ?? null, function ($query, $id) {
                 $query->where(function ($jenisQuery) use ($id) {
@@ -401,5 +410,25 @@ class KetuaPokjaController extends Controller
             'sifatSurats',
             'klasifikasis'
         ));
+    }
+
+    public function detailPeminjaman(Peminjaman $peminjaman)
+    {
+        $user = Auth::user();
+        abort_unless(
+            $user?->pokja_id
+                && $peminjaman->user()->where('pokja_id', $user->pokja_id)->exists(),
+            404
+        );
+
+        $peminjaman->load([
+            'user',
+            'kategori',
+            'klasifikasiArsip',
+            'arsip.kategori',
+            'arsip.klasifikasiArsip',
+        ]);
+
+        return view('Ketua_Pokja.detail_peminjaman_ketuapokja', compact('peminjaman', 'user'));
     }
 }

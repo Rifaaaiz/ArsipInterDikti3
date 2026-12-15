@@ -34,7 +34,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('ketua.arsip.seluruh') }}" aria-current="page" class="flex items-center gap-3 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -131,7 +131,7 @@
             </form>
 
             <div class="mb-8 w-full min-w-0 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-                <table class="min-w-[1200px] w-full border-collapse text-left">
+                <table class="w-full min-w-[1000px] border-collapse text-left xl:min-w-0">
                     <thead class="bg-slate-100 text-gray-700">
                         <tr>
                             <th class="px-5 py-4 text-sm font-bold">Nama Arsip</th>

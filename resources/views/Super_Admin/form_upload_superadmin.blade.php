@@ -20,12 +20,20 @@
         .sidebar-collapsed #superadmin-sidebar nav > div > button > i { display: none; }
         .sidebar-collapsed #superadmin-sidebar nav > div > div { display: none; }
         .sidebar-collapsed #superadmin-sidebar form button { justify-content: center; }
+        @keyframes archive-form-enter {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .archive-upload-panel { animation: archive-form-enter 300ms ease-out both; }
         @media (max-width: 767px) {
             #superadmin-sidebar { width: 256px; transform: translateX(-100%); }
             #superadmin-main { margin-left: 0; }
             .sidebar-mobile-open #superadmin-sidebar { transform: translateX(0); }
             .sidebar-collapsed { --sidebar-width: 0px; }
             #sidebar-resize-handle { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .archive-upload-panel { animation: none; }
         }
     </style>
 </head>
@@ -40,10 +48,7 @@
     @endphp
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen w-full min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f9] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f9] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-bold text-gray-900">{{ auth()->user()?->name ?? 'Super Admin' }}</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i>
@@ -52,13 +57,13 @@
 
         <div class="w-full min-w-0 flex-1 px-5 pb-10 sm:px-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="{{ route('superadmin.arsip.laporan') }}" aria-label="Kembali ke Laporan Arsip" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:border-blue-500 hover:text-blue-600">
-                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                <a href="{{ route('superadmin.arsip.laporan') }}" aria-label="Kembali ke Laporan Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Form Upload Arsip</h1>
             </div>
 
-            <div class="w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div class="archive-upload-panel w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
                 <h2 class="mb-6 text-xl font-bold text-gray-900">{{ $isEdit ? 'Perbarui Arsip' : 'Form Upload Arsip' }}</h2>
 
                 @if ($errors->any())
@@ -101,7 +106,7 @@
                                         <option value="{{ $kategori->id }}" @selected((string) old('kategori_arsip_id', $arsipForm?->kategori_arsip_id) === (string) $kategori->id)>{{ $kategori->name }}</option>
                                     @endforeach
                                 </select>
-                                <i class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500"></i>
+                                <i data-select-chevron class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500 transition-transform duration-200 ease-out"></i>
                             </div>
                             @error('kategori_arsip_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
@@ -114,7 +119,7 @@
                                         <option value="{{ $sifatSurat->id }}" @selected((string) old('sifat_surat_id', $arsipForm?->sifat_surat_id) === (string) $sifatSurat->id)>{{ $sifatSurat->name }}</option>
                                     @endforeach
                                 </select>
-                                <i class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500"></i>
+                                <i data-select-chevron class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500 transition-transform duration-200 ease-out"></i>
                             </div>
                             @error('sifat_surat_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
@@ -134,7 +139,7 @@
                                     <option value="{{ $pokja->id }}" @selected((string) old('pokja_id', $arsipForm?->pokja_id ?? $selectedPokjaId ?? null) === (string) $pokja->id)>{{ $pokja->name }}</option>
                                 @endforeach
                             </select>
-                            <i class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500"></i>
+                            <i data-select-chevron class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-500 transition-transform duration-200 ease-out"></i>
                         </div>
                         @error('pokja_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
@@ -154,12 +159,12 @@
                             <input type="hidden" name="klasifikasi_arsip_id" value="{{ $klasifikasiValue }}" data-klasifikasi-value>
                             <button type="button" data-klasifikasi-trigger aria-expanded="false" class="flex w-full items-center justify-between rounded-md border border-slate-300 bg-slate-50 px-4 py-3 text-left text-sm text-slate-700 transition hover:border-blue-600 focus:border-blue-600 focus:outline-none">
                                 <span data-klasifikasi-label>{{ $selectedKlasifikasi ? $selectedKlasifikasi->kode . ' - ' . ($selectedKlasifikasi->judul ?? $selectedKlasifikasi->uraian ?? '-') : 'Pilih Kode Klasifikasi' }}</span>
-                                <i class="fa-solid fa-chevron-down text-xs text-slate-500"></i>
+                                <i class="fa-solid fa-chevron-down text-xs text-slate-500 transition-transform duration-200 ease-out"></i>
                             </button>
 
-                            <div class="fixed inset-0 z-[100] hidden p-4 sm:p-6" data-klasifikasi-modal role="dialog" aria-modal="true" aria-label="Pilih Kode Klasifikasi">
+                            <div class="fixed inset-0 z-[100] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200 ease-out sm:p-6" data-klasifikasi-modal role="dialog" aria-modal="true" aria-label="Pilih Kode Klasifikasi">
                                 <button type="button" class="fixed inset-0 cursor-default bg-slate-950/45" data-klasifikasi-close aria-label="Tutup pemilih kode klasifikasi"></button>
-                                <section class="relative mx-auto flex max-h-[88vh] w-full max-w-[1100px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.18)]">
+                                <section class="relative mx-auto flex max-h-[88vh] w-full max-w-[1100px] translate-y-2 scale-[0.98] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.18)] transition duration-200 ease-out">
                                     <div class="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 pb-3 pt-5 sm:px-6">
                                         <div class="flex gap-3">
                                             <input type="search" data-klasifikasi-search placeholder="Cari Kode Klasifikasi" class="h-[42px] min-w-0 flex-1 rounded-md border border-slate-300 bg-slate-50 px-4 text-sm text-slate-800 placeholder:text-slate-500 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
@@ -249,32 +254,8 @@
     </main>
 
     <script>
-        const sidebarToggle = document.getElementById('sidebar-toggle');
-        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
         const sidebarResizeHandle = document.getElementById('sidebar-resize-handle');
         const isMobileViewport = () => window.matchMedia('(max-width: 767px)').matches;
-
-        const setMobileSidebar = (open) => {
-            document.body.classList.toggle('sidebar-mobile-open', open);
-            sidebarBackdrop.classList.toggle('hidden', !open);
-            sidebarToggle.setAttribute('aria-expanded', String(open));
-        };
-
-        sidebarToggle.addEventListener('click', () => {
-            if (isMobileViewport()) {
-                setMobileSidebar(!document.body.classList.contains('sidebar-mobile-open'));
-                return;
-            }
-
-            const collapsed = document.body.classList.toggle('sidebar-collapsed');
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-        });
-        sidebarBackdrop.addEventListener('click', () => setMobileSidebar(false));
-        window.addEventListener('resize', () => {
-            if (!isMobileViewport()) {
-                setMobileSidebar(false);
-            }
-        });
 
         let resizingSidebar = false;
         sidebarResizeHandle.addEventListener('pointerdown', (event) => {
@@ -308,6 +289,15 @@
 
         const fileInput = document.getElementById('file_arsip');
         const fileNameLabel = document.getElementById('selected-file-name');
+        document.querySelectorAll('select').forEach((select) => {
+            const chevron = select.parentElement.querySelector('[data-select-chevron]');
+            if (!chevron) return;
+
+            select.addEventListener('focus', () => chevron.classList.add('rotate-180'));
+            select.addEventListener('blur', () => chevron.classList.remove('rotate-180'));
+            select.addEventListener('change', () => chevron.classList.remove('rotate-180'));
+        });
+
         if (fileInput && fileNameLabel) {
             fileInput.addEventListener('change', () => {
                 fileNameLabel.textContent = fileInput.files?.[0]?.name || 'Upload File Kearsipan Disini (PDF, Doc, DOCX, ZIP, RAR - Maks 5 Mb)';
@@ -317,6 +307,7 @@
         document.querySelectorAll('[data-klasifikasi-root]').forEach((root) => {
             const trigger = root.querySelector('[data-klasifikasi-trigger]');
             const modal = root.querySelector('[data-klasifikasi-modal]');
+            const panel = modal?.querySelector('section');
             const closeButton = root.querySelector('[data-klasifikasi-close]');
             const input = root.querySelector('[data-klasifikasi-value]');
             const label = root.querySelector('[data-klasifikasi-label]');
@@ -326,12 +317,22 @@
             const masaAktif = document.getElementById('masa_aktif_display');
             const masaInaktif = document.getElementById('masa_inaktif_display');
 
-            if (!trigger || !modal || !input || !label || !search || !masaAktif || !masaInaktif) return;
+            if (!trigger || !modal || !panel || !input || !label || !search || !masaAktif || !masaInaktif) return;
+            let closeTimer;
 
             const close = () => {
-                modal.classList.add('hidden');
                 trigger.setAttribute('aria-expanded', 'false');
+                trigger.querySelector('i')?.classList.remove('rotate-180');
+                modal.classList.remove('opacity-100');
+                modal.classList.add('opacity-0');
+                panel.classList.add('translate-y-2', 'scale-[0.98]');
+                panel.classList.remove('translate-y-0', 'scale-100');
                 document.body.classList.remove('overflow-hidden');
+                window.clearTimeout(closeTimer);
+                closeTimer = window.setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 200);
             };
 
             const applyFilter = () => {
@@ -343,9 +344,18 @@
             };
 
             trigger.addEventListener('click', () => {
+                window.clearTimeout(closeTimer);
                 modal.classList.remove('hidden');
+                modal.classList.add('flex');
                 trigger.setAttribute('aria-expanded', 'true');
+                trigger.querySelector('i')?.classList.add('rotate-180');
                 document.body.classList.add('overflow-hidden');
+                panel.classList.remove('translate-y-2', 'scale-[0.98]');
+                panel.classList.add('translate-y-0', 'scale-100');
+                requestAnimationFrame(() => {
+                    modal.classList.remove('opacity-0');
+                    modal.classList.add('opacity-100');
+                });
                 setTimeout(() => search.focus(), 50);
             });
 

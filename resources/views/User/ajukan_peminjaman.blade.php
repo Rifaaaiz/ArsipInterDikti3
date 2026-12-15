@@ -54,7 +54,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -118,7 +118,7 @@
                                     {{ $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat }}
                                 </td>
                                 <td class="py-4 px-6 text-sm text-gray-600">
-                                    {{ $peminjaman->arsip?->nomor_dokumen ?: '-' }}
+                                    {{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}
                                 </td>
                                 <td class="py-4 px-6 text-sm text-gray-600">
                                     {{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}
@@ -136,13 +136,32 @@
                                     {{ $peminjaman->tanggal_selesai?->format('d/m/Y') ?? '-' }}
                                 </td>
                                 <td class="py-4 px-6 text-sm">
-                                    <span class="inline-flex items-center gap-2 rounded-full bg-[#eaf5ff] px-2.5 py-1 text-xs font-semibold text-[#1b6ee8]">
-                                        <span class="h-2 w-2 rounded-full bg-[#2563eb]"></span>
-                                        {{ $peminjaman->display_status }}
+                                    @php
+                                        $status = in_array($peminjaman->status, ['menunggu_validasi', 'disetujui'], true)
+                                            ? 'Menunggu'
+                                            : $peminjaman->display_status;
+                                        $statusStyles = [
+                                            'Ditolak' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
+                                            'Diterima' => ['text' => 'text-green-600', 'dot' => 'bg-green-500'],
+                                            'Menunggu' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
+                                            'Aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
+                                            'Selesai' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                            'Dikembalikan' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                        ];
+                                        $statusStyle = $statusStyles[$status] ?? ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'];
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 font-medium {{ $statusStyle['text'] }}">
+                                        <span class="h-2 w-2 rounded-full {{ $statusStyle['dot'] }}"></span>{{ $status }}
                                     </span>
+                                    @if ($peminjaman->status === 'ditolak')
+                                        @php($alasanPenolakan = $peminjaman->validations->where('status', 'ditolak')->sortByDesc('validated_at')->first()?->alasan_penolakan)
+                                        @if ($alasanPenolakan)
+                                            <p class="mt-2 max-w-xs whitespace-pre-line text-xs text-red-700">Alasan: {{ $alasanPenolakan }}</p>
+                                        @endif
+                                    @endif
                                 </td>
                                 <td class="py-4 px-6 text-sm">
-                                    <a href="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-700 transition inline-block">Lihat</a>
+                                    <button type="button" data-detail-url="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-700 transition">Lihat</button>
                                 </td>
                             </tr>
                         @empty
@@ -177,6 +196,19 @@
         </div>
     </main>
 
+    <div id="detail-peminjaman-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-detail-modal-panel role="dialog" aria-modal="true" aria-labelledby="detail-peminjaman-title" class="flex max-h-[90vh] w-full max-w-3xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="detail-peminjaman-title" class="text-lg font-bold text-slate-900">Detail Peminjaman</h2>
+                <button type="button" data-detail-modal-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <div id="detail-peminjaman-content" class="min-h-0 overflow-y-auto p-5 sm:p-6" aria-live="polite"></div>
+            <footer class="flex justify-end border-t border-slate-200 px-5 py-3">
+                <button type="button" data-detail-modal-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
+
     <!-- SCRIPT ANIMASI MENU -->
     <script>
         function toggleMenuArsip() {
@@ -193,6 +225,93 @@
                 ikonPanah.classList.remove('rotate-90');
             }
         }
+
+        const detailModal = document.getElementById('detail-peminjaman-modal');
+        const detailModalPanel = detailModal.querySelector('[data-detail-modal-panel]');
+        const detailModalContent = document.getElementById('detail-peminjaman-content');
+        let detailRequest = null;
+        let detailCloseTimer = null;
+        let detailOpener = null;
+
+        function closeDetailModal() {
+            if (detailModal.classList.contains('hidden')) return;
+
+            detailRequest?.abort();
+            detailRequest = null;
+            detailModal.setAttribute('aria-hidden', 'true');
+            detailModal.classList.add('opacity-0');
+            detailModalPanel.classList.add('translate-y-2', 'scale-[.98]');
+            document.body.classList.remove('overflow-hidden');
+            window.clearTimeout(detailCloseTimer);
+            detailCloseTimer = window.setTimeout(() => {
+                detailModal.classList.add('hidden');
+                detailModal.classList.remove('flex');
+                detailOpener?.focus();
+            }, 200);
+        }
+
+        async function openDetailModal(url, opener) {
+            window.clearTimeout(detailCloseTimer);
+            detailRequest?.abort();
+            detailRequest = new AbortController();
+            detailOpener = opener;
+
+            detailModal.classList.remove('hidden');
+            detailModal.classList.add('flex');
+            detailModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('overflow-hidden');
+            detailModalContent.innerHTML = '<p class="py-8 text-center text-sm text-slate-500">Memuat detail peminjaman…</p>';
+            detailModal.querySelector('[data-detail-modal-close]').focus();
+            window.requestAnimationFrame(() => {
+                if (detailModal.getAttribute('aria-hidden') !== 'false') return;
+                detailModal.classList.remove('opacity-0');
+                detailModalPanel.classList.remove('translate-y-2', 'scale-[.98]');
+            });
+
+            const request = detailRequest;
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    signal: request.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const html = await response.text();
+                if (detailRequest === request && !request.signal.aborted) {
+                    detailModalContent.innerHTML = html;
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                if (detailRequest === request) {
+                    detailModalContent.textContent = 'Detail peminjaman gagal dimuat. Silakan tutup popup dan coba lagi.';
+                }
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            const detailButton = event.target.closest('[data-detail-url]');
+            if (detailButton) {
+                openDetailModal(detailButton.dataset.detailUrl, detailButton);
+                return;
+            }
+
+            if (event.target === detailModal || event.target.closest('[data-detail-modal-close]')) {
+                closeDetailModal();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !detailModal.classList.contains('hidden')) {
+                closeDetailModal();
+            }
+        });
     </script>
 
     <x-logout-confirmation />

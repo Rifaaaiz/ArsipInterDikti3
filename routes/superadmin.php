@@ -1,0 +1,51 @@
+<?php
+
+use App\Http\Controllers\PeminjamanApprovalController;
+use App\Http\Controllers\SuperadminArsipVitalController;
+use App\Http\Controllers\SuperadminDashboardController;
+use App\Http\Controllers\SuperadminPeminjamanController;
+use App\Http\Controllers\SuperadminSuratKeluarController;
+use App\Http\Controllers\SuperadminSuratMasukController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'role:superadmin'])->prefix('super-admin')->group(function () {
+    Route::get('/', [SuperadminDashboardController::class, 'dashboard'])->name('superadmin.dashboard');
+    Route::get('/notifikasi', [SuperadminDashboardController::class, 'notifications'])->name('superadmin.notifications.index');
+    Route::get('/arsip/tambah', [SuperadminDashboardController::class, 'createArchive'])->name('superadmin.arsip.form');
+    Route::post('/arsip/tambah', [SuperadminDashboardController::class, 'storeArchive'])->name('superadmin.arsip.store');
+    Route::get('/arsip-vital/aktif', [SuperadminArsipVitalController::class, 'index'])->name('superadmin.arsip-vital.aktif');
+    Route::get('/arsip-vital/inaktif', [SuperadminArsipVitalController::class, 'indexInactive'])->name('superadmin.arsip-vital.inaktif');
+    Route::get('/arsip-vital/tambah', [SuperadminArsipVitalController::class, 'create'])->name('superadmin.arsip-vital.create');
+    Route::post('/arsip-vital/tambah', [SuperadminArsipVitalController::class, 'store'])->name('superadmin.arsip-vital.store');
+    Route::get('/arsip-vital/{arsipVital}/lihat', [SuperadminArsipVitalController::class, 'show'])->name('superadmin.arsip-vital.show');
+    Route::delete('/arsip-vital/{arsipVital}', [SuperadminArsipVitalController::class, 'deleteInactive'])->name('superadmin.arsip-vital.delete-inaktif');
+    Route::get('/peminjaman/buat', [SuperadminPeminjamanController::class, 'create'])->name('superadmin.peminjaman.create');
+    Route::post('/peminjaman/buat', [SuperadminPeminjamanController::class, 'store'])->name('superadmin.peminjaman.store');
+    Route::get('/pokja/{pokjaSlug}/surat-keluar', [SuperadminSuratKeluarController::class, 'index'])->name('superadmin.surat-keluar');
+    Route::get('/pokja/adia/surat-masuk', [SuperadminSuratMasukController::class, 'indexAdia'])->name('superadmin.surat-masuk.adia');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk', [SuperadminSuratMasukController::class, 'index'])->name('superadmin.surat-masuk');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/peminjaman/{peminjaman}/file', [SuperadminSuratMasukController::class, 'showPeminjamanFile'])->name('superadmin.surat-masuk.peminjaman.file');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/peminjaman/{peminjaman}/balas', [SuperadminSuratMasukController::class, 'replyPeminjamanForm'])->name('superadmin.surat-masuk.peminjaman.balas');
+    Route::post('/pokja/{pokjaSlug}/surat-masuk/peminjaman/{peminjaman}/balas', [SuperadminSuratMasukController::class, 'storePeminjamanReply'])->name('superadmin.surat-masuk.peminjaman.balas.store');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/peminjaman/{peminjaman}', [SuperadminSuratMasukController::class, 'showPeminjaman'])->name('superadmin.surat-masuk.peminjaman.detail');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}/balas', [SuperadminSuratMasukController::class, 'replyForm'])->name('superadmin.surat-masuk.balas');
+    Route::post('/pokja/{pokjaSlug}/surat-masuk/{arsip}/balas', [SuperadminSuratMasukController::class, 'storeReply'])->name('superadmin.surat-masuk.balas.store');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}', [SuperadminSuratMasukController::class, 'show'])->name('superadmin.surat-masuk.detail');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}/file', [SuperadminSuratMasukController::class, 'showFile'])->name('superadmin.surat-masuk.file');
+    Route::get('/arsip/{arsip}/edit', [SuperadminDashboardController::class, 'editArchive'])->name('superadmin.arsip.edit');
+    Route::put('/arsip/{arsip}/edit', [SuperadminDashboardController::class, 'updateArchive'])->name('superadmin.arsip.update');
+    Route::get('/arsip/{arsip}/file', [SuperadminDashboardController::class, 'showArchiveFile'])->name('superadmin.arsip.file.show');
+    Route::delete('/arsip/{arsip}/file', [SuperadminDashboardController::class, 'deleteArchiveFile'])->name('superadmin.arsip.file.delete');
+    Route::get('/laporan', [SuperadminDashboardController::class, 'archiveReport'])->name('superadmin.arsip.laporan');
+    Route::get('/kelola', [SuperadminDashboardController::class, 'users'])->name('superadmin.users');
+    Route::post('/kelola', [SuperadminDashboardController::class, 'storeUser'])->name('superadmin.users.store');
+    Route::put('/kelola/{user}', [SuperadminDashboardController::class, 'updateUser'])->name('superadmin.users.update');
+    Route::delete('/kelola/{user}', [SuperadminDashboardController::class, 'deleteUser'])->name('superadmin.users.delete');
+    Route::get('/penghapusan', [SuperadminDashboardController::class, 'deletionArchive'])->name('superadmin.arsip.penghapusan');
+    Route::delete('/penghapusan/{arsip}', [SuperadminDashboardController::class, 'deleteArchive'])->name('superadmin.arsip.delete');
+    Route::get('/validasi', [PeminjamanApprovalController::class, 'tuIndex'])->name('superadmin.peminjaman.validasi');
+    Route::patch('/validasi/{peminjaman}', [PeminjamanApprovalController::class, 'tuDecision'])->name('superadmin.peminjaman.decision');
+    Route::get('/peminjaman/{peminjaman}/file', [PeminjamanApprovalController::class, 'showSubmissionFile'])->name('superadmin.peminjaman.file');
+    Route::get('/peminjaman-aktif', [SuperadminDashboardController::class, 'activeLoans'])->name('superadmin.peminjaman.aktif');
+    Route::post('/peminjaman-aktif/{peminjaman}/balasan', [SuperadminPeminjamanController::class, 'storeReply'])->name('superadmin.peminjaman.balasan.store');
+});

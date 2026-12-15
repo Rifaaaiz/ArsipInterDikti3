@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -35,6 +36,39 @@ class Arsip extends Model
         'tanggal_dokumen' => 'date',
         'masa_retensi_sampai' => 'date',
     ];
+
+    public function scopeNotDeleted(Builder $query): Builder
+    {
+        return $query->whereNotIn('status', ['dihapus']);
+    }
+
+    public function scopeSearchName(Builder $query, string $search): Builder
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return $query;
+        }
+
+        return $query->whereRaw(
+            'LOWER(arsips.nama_arsip) LIKE ?',
+            ['%'.addcslashes(mb_strtolower($search), '\\%_').'%']
+        );
+    }
+
+    public function scopeSearchDocumentNumber(Builder $query, string $search): Builder
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return $query;
+        }
+
+        return $query->whereRaw(
+            'LOWER(arsips.nomor_dokumen) LIKE ?',
+            ['%'.addcslashes(mb_strtolower($search), '\\%_').'%']
+        );
+    }
 
     public function kategori()
     {

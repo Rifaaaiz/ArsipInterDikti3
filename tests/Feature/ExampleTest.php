@@ -17,14 +17,14 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_admin_pokja_upload_route_keeps_its_contract(): void
+    public function test_user_upload_route_keeps_its_contract(): void
     {
         $routes = app('router')->getRoutes();
         $uploadRoute = $routes->getByName('arsip.index');
 
         $this->assertNotNull($uploadRoute);
         $this->assertSame('dashboard-pokja/upload', $uploadRoute->uri());
-        $this->assertContains('role:admin_pokja', $uploadRoute->gatherMiddleware());
+        $this->assertContains('role:user', $uploadRoute->gatherMiddleware());
 
         $matchingRoutes = array_filter(
             $routes->getRoutes(),

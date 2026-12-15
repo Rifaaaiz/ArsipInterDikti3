@@ -112,7 +112,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -131,8 +131,8 @@
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">        
         <div class="box-border w-full min-w-0 max-w-none p-5 sm:p-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="/dashboard-pokja/upload" class="text-black hover:text-blue-600 text-lg transition" aria-label="Kembali">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="/dashboard-pokja/upload" aria-label="Kembali ke Upload Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h2 class="text-4xl font-bold text-black">Upload File Kearsipan</h2>
             </div>

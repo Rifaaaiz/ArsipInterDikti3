@@ -31,10 +31,7 @@
 <body class="bg-[#f4f7f9] flex font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen w-full min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f9] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f9] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="font-bold text-gray-900 text-sm">Super Admin</span>
                 <i class="fa-solid fa-circle-user text-3xl text-gray-800"></i>
@@ -82,11 +79,12 @@
                 </button>
             </div>
 
-            <form method="GET" action="{{ route('superadmin.arsip.penghapusan') }}" class="mb-6 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
+            <form method="GET" action="{{ route('superadmin.arsip.penghapusan') }}" class="mb-6 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
                 @if ($filters['source'] !== 'semua')
                     <input type="hidden" name="sumber" value="{{ $filters['source'] }}">
                 @endif
                 <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Nama Surat" aria-label="Nama Surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                <input type="search" name="nomor_dokumen" value="{{ $filters['nomorDokumen'] }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                 <div class="relative w-full">
                     <select name="kategori_id" aria-label="Jenis Surat" class="h-[42px] w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Jenis Surat</option>
@@ -105,8 +103,9 @@
                     </select>
                     <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500"></i>
                 </div>
-                <button type="submit" class="h-[42px] rounded-md bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">Filter</button>
+                <button type="submit" class="h-[42px] w-full rounded-md bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">Filter</button>
 
+                <div class="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-3">
                 <div class="relative w-full">
                     <select name="pokja_id" aria-label="Kelompok Kerja" class="h-[42px] w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Kelompok Kerja</option>
@@ -117,8 +116,8 @@
                     <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500"></i>
                 </div>
                 <div class="relative w-full">
-                    <input type="date" name="tanggal" value="{{ $filters['tanggal'] }}" aria-label="Tanggal Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
-                    <i class="fa-regular fa-calendar pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                    <input type="date" name="tanggal" value="{{ $filters['tanggal'] }}" aria-label="Tanggal Upload" data-date-filter class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm {{ $filters['tanggal'] ? 'text-gray-700' : 'text-transparent' }} focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 {{ $filters['tanggal'] ? 'hidden' : '' }}" data-date-placeholder aria-hidden="true">Tanggal Upload</span>
                 </div>
                 @php
                     $selectedKlasifikasi = $klasifikasis->first(
@@ -163,7 +162,8 @@
                         </section>
                     </div>
                 </div>
-                <a href="{{ route('superadmin.arsip.penghapusan', $filters['source'] !== 'semua' ? ['sumber' => $filters['source']] : []) }}" class="flex h-[42px] items-center justify-center rounded-md border border-blue-600 bg-white text-sm font-semibold text-blue-700 transition hover:bg-blue-50">Reset</a>
+                </div>
+                <a href="{{ route('superadmin.arsip.penghapusan', $filters['source'] !== 'semua' ? ['sumber' => $filters['source']] : []) }}" class="flex h-[42px] items-center justify-center rounded-md border border-blue-600 bg-white text-sm font-semibold text-blue-700 transition hover:bg-blue-50 xl:col-start-5">Reset</a>
             </form>
 
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -172,6 +172,7 @@
                         <thead class="border-b border-gray-200 bg-gray-50">
                             <tr>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -189,6 +190,7 @@
                                 @endphp
                                 <tr class="text-sm transition hover:bg-gray-50">
                                     <td class="px-5 py-4 font-semibold text-gray-700">{{ $arsip->nama_arsip }}</td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $arsip->nomor_dokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->kategori?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->sifatSurat?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->pokja?->name ?? '-' }}</td>
@@ -220,7 +222,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="px-6 py-12 text-center text-sm text-gray-500">
+                                    <td colspan="9" class="px-6 py-12 text-center text-sm text-gray-500">
                                         {{ $filters['search'] || $filters['tanggal'] || $filters['kategoriId'] || $filters['sifatSuratId'] || $filters['klasifikasiId'] || $filters['pokjaId'] || $filters['source'] !== 'semua' ? 'Tidak ada arsip yang sesuai dengan filter.' : 'Belum ada data arsip.' }}
                                     </td>
                                 </tr>
@@ -399,6 +401,21 @@
         })();
 
         (() => {
+            const dateFilter = document.querySelector('[data-date-filter]');
+            const datePlaceholder = document.querySelector('[data-date-placeholder]');
+            if (dateFilter && datePlaceholder) {
+                const updateDatePlaceholder = () => {
+                    const hasValue = dateFilter.value !== '';
+                    dateFilter.classList.toggle('text-transparent', !hasValue);
+                    dateFilter.classList.toggle('text-gray-700', hasValue);
+                    datePlaceholder.classList.toggle('hidden', hasValue);
+                };
+
+                dateFilter.addEventListener('input', updateDatePlaceholder);
+                dateFilter.addEventListener('change', updateDatePlaceholder);
+                updateDatePlaceholder();
+            }
+
             const pageBody = document.body;
             const sidebarToggle = document.getElementById('sidebar-toggle');
             const sidebarBackdrop = document.getElementById('sidebar-backdrop');
@@ -412,15 +429,14 @@
             };
 
             const setCollapsed = (collapsed) => {
-                pageBody.classList.toggle('sidebar-collapsed', collapsed);
-                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-                localStorage.setItem('superadmin-sidebar-collapsed', String(collapsed));
+                pageBody.classList.remove('sidebar-collapsed');
+                localStorage.setItem('superadmin-sidebar-collapsed', 'false');
             };
 
             const closeMobileSidebar = () => {
                 pageBody.classList.remove('sidebar-mobile-open');
                 sidebarBackdrop.classList.add('hidden');
-                sidebarToggle.setAttribute('aria-expanded', 'false');
+                sidebarToggle?.setAttribute('aria-expanded', 'false');
             };
 
             if (desktopQuery.matches) {
@@ -428,17 +444,17 @@
                 if (savedWidth >= 220 && savedWidth <= 380) {
                     document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
                 }
-                setCollapsed(localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+                setCollapsed();
             }
 
-            sidebarToggle.addEventListener('click', () => {
+            sidebarToggle?.addEventListener('click', () => {
                 if (desktopQuery.matches) {
                     setCollapsed(!pageBody.classList.contains('sidebar-collapsed'));
                     return;
                 }
                 pageBody.classList.add('sidebar-mobile-open');
                 sidebarBackdrop.classList.remove('hidden');
-                sidebarToggle.setAttribute('aria-expanded', 'true');
+                sidebarToggle?.setAttribute('aria-expanded', 'true');
             });
 
             sidebarBackdrop.addEventListener('click', closeMobileSidebar);
@@ -449,7 +465,7 @@
                     if (savedWidth >= 220 && savedWidth <= 380) {
                         document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
                     }
-                    pageBody.classList.toggle('sidebar-collapsed', localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+                    pageBody.classList.remove('sidebar-collapsed');
                 } else {
                     pageBody.classList.remove('sidebar-collapsed');
                     closeMobileSidebar();
@@ -496,7 +512,6 @@
             button.setAttribute('aria-expanded', String(!expanded));
         }
     </script>
-    <x-logout-confirmation />
 <style>
     .filter-dropdown-control {
         transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -506,14 +521,23 @@
         box-shadow: 0 0 0 3px rgb(37 99 235 / 14%);
     }
 
-    .filter-dropdown-indicator,
-    [data-klasifikasi-trigger] .fa-chevron-down {
-        transition: rotate 180ms ease;
+    .filter-dropdown-indicator {
+        transform: translateY(-50%);
+        transform-origin: center;
+        transition: transform 180ms ease;
     }
 
-    .filter-dropdown-indicator[data-filter-dropdown-open="true"],
+    .filter-dropdown-indicator[data-filter-dropdown-open="true"] {
+        transform: translateY(-50%) rotate(180deg);
+    }
+
+    [data-klasifikasi-trigger] .fa-chevron-down {
+        transform-origin: center;
+        transition: transform 180ms ease;
+    }
+
     [data-klasifikasi-trigger][aria-expanded="true"] .fa-chevron-down {
-        rotate: 180deg;
+        transform: rotate(180deg);
     }
 </style>
 

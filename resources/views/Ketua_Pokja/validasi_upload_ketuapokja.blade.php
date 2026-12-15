@@ -44,7 +44,7 @@
                 </a>
 
                 <a href="{{ route('ketua.arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 
                 <!-- Panduan Penggunaan -->
@@ -84,6 +84,7 @@
                 <table class="min-w-[1050px] w-full border-collapse text-left">
                     <thead class="border-b border-gray-200 bg-gray-50"><tr>
                         <th class="px-6 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                        <th class="px-6 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                         <th class="px-6 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                         <th class="px-6 py-4 text-sm font-bold text-gray-700">Kode Klasifikasi</th>
                         <th class="px-6 py-4 text-sm font-bold text-gray-700">Tanggal Mulai</th>
@@ -99,7 +100,12 @@
                                 $kodeKlasifikasi = $item->klasifikasiArsip?->kode ?? $item->arsip?->klasifikasiArsip?->kode;
                             @endphp
                             <tr class="transition hover:bg-gray-50">
-                                <td class="px-6 py-4 font-semibold text-gray-700">{{ $item->arsip?->nama_arsip ?? $item->nama_surat ?? '-' }}</td>
+                                <td class="px-6 py-4 font-semibold text-gray-700">
+                                    {{ $item->arsip?->nama_arsip ?? $item->nama_surat ?? '-' }}
+                                    <p class="mt-1 text-xs font-normal text-gray-500">Pengaju: {{ $item->user?->name ?? '-' }}</p>
+                                    <p class="mt-1 max-w-xs whitespace-pre-line text-xs font-normal text-gray-500">{{ $item->keterangan ?: $item->keperluan ?: '-' }}</p>
+                                </td>
+                                <td class="px-6 py-4 text-gray-500">{{ $item->nomor_dokumen ?: $item->arsip?->nomor_dokumen ?: '-' }}</td>
                                 <td class="px-6 py-4 text-gray-500">{{ $jenisSurat ?? '-' }}</td>
                                 <td class="px-6 py-4 text-gray-500">{{ $kodeKlasifikasi ?? '-' }}</td>
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-500">{{ $item->tanggal_mulai?->format('d/m/Y') ?? '-' }}</td>
@@ -112,7 +118,7 @@
                                 <td class="px-6 py-4">
                                     <div class="flex flex-wrap items-center gap-2">
                                     @if ($filePath)
-                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                        <a href="{{ route('ketua.peminjaman.file', $item) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                     @else
                                         <span class="text-xs text-gray-400">File tidak tersedia</span>
                                     @endif
@@ -130,7 +136,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang perlu divalidasi.</td></tr>
+                            <tr><td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang perlu divalidasi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -44,7 +44,7 @@
                 </a>
 
                 <a href="{{ route('ketua.arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
@@ -178,7 +178,22 @@
                                 <td class="px-6 py-4 text-gray-500">{{ $item->pokja ?? '-' }}</td>
                                 <td class="px-6 py-4 text-gray-500">{{ $item->kode_klasifikasi ?? '-' }}</td>
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-500">{{ $item->tanggal ? \Carbon\Carbon::parse($item->tanggal)->format('d/m/Y') : '-' }}</td>
-                                <td class="whitespace-nowrap px-6 py-4 font-semibold text-gray-600">{{ ucfirst(str_replace('_', ' ', (string) $item->status)) }}</td>
+                                @php
+                                    $statusStyle = match (strtolower((string) $item->status)) {
+                                        'aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
+                                        'diterima', 'disetujui' => ['text' => 'text-green-600', 'dot' => 'bg-green-500'],
+                                        'ditolak', 'dihapus', 'nonaktif' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
+                                        'menunggu', 'menunggu validasi', 'menunggu_validasi' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
+                                        'selesai', 'dikembalikan' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                        default => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                    };
+                                @endphp
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <span class="inline-flex items-center gap-1.5 font-semibold {{ $statusStyle['text'] }}">
+                                        <span class="h-2 w-2 rounded-full {{ $statusStyle['dot'] }}"></span>
+                                        {{ ucfirst(str_replace('_', ' ', (string) $item->status)) }}
+                                    </span>
+                                </td>
                                 <td class="px-6 py-4">
                                     @if ($item->file_path)
                                         <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>

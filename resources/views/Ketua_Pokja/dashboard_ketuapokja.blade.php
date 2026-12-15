@@ -46,9 +46,8 @@
                 </a>
 
                 <a href="{{ route('ketua.arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
-
                 <!-- Panduan Penggunaan -->
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -69,7 +68,9 @@
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         
         <!-- Navbar Atas -->
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f4f5] px-5 py-6 sm:px-8"></header>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f4f5] px-5 py-6 sm:px-8">
+            <x-notification-bell />
+        </header>
 
         <!-- KONTEN UTAMA DASHBOARD KETUA POKJA -->
         <div class="box-border w-full min-w-0 max-w-none px-5 pb-10 sm:px-8">
@@ -198,7 +199,7 @@
                                 @endphp
                                 <tr class="transition hover:bg-gray-50">
                                     <td class="px-5 py-4 font-semibold text-gray-700">{{ $item->arsip?->nama_arsip ?? $item->nama_surat ?? '-' }}</td>
-                                    <td class="px-5 py-4 text-gray-500">{{ $item->arsip?->nomor_dokumen ?: '-' }}</td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $item->nomor_dokumen ?: $item->arsip?->nomor_dokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $item->kategori?->name ?? $item->arsip?->kategori?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $item->sifatSurat?->name ?? $item->arsip?->sifatSurat?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $item->klasifikasiArsip?->kode ?? $item->arsip?->klasifikasiArsip?->kode ?? '-' }}</td>
@@ -212,7 +213,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex flex-wrap items-center gap-2">
                                             @if ($filePath)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                                <a href="{{ route('ketua.peminjaman.file', $item) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                             @else
                                                 <span class="text-xs text-gray-400">File tidak tersedia</span>
                                             @endif

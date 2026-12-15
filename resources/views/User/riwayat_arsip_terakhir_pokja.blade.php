@@ -3,9 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat Peminjaman Terakhir - SIMARSIP</title>
+    <title>Riwayat Arsip Terakhir - SIMARSIP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+    </style>
 </head>
 <body class="bg-[#f4f4f5] flex font-sans text-gray-800">
 
@@ -39,8 +47,8 @@
                     <!-- Sub-menu Terbuka -->
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
                         <div class="flex flex-col gap-2 pt-1 pb-2">
-                            <a href="/dashboard-pokja/ajukan" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
-                            <a href="/dashboard-pokja/upload" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
+                            <a href="/dashboard-pokja/ajukan" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Ajukan Peminjaman</a>
+                            <a href="/dashboard-pokja/upload" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
@@ -52,7 +60,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -62,45 +70,46 @@
 
         <!-- Tombol Logout -->
         <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin logout?');">
-            @csrf
-            <button type="submit" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
-            </button>
-        </form>
+                    @csrf
+                    <button type="submit" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                    </button>
+                </form>
     </aside>
 
     <!-- AREA KONTEN UTAMA -->
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         
-        <!-- Navbar Atas dengan Tombol Back (<) di Kiri -->
+        <!-- Navbar Atas -->
         <header class="px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#f4f4f5]">
         </header>
 
         <!-- KONTEN UTAMA -->
         <div class="box-border w-full min-w-0 max-w-none px-5 pb-10 sm:px-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="{{ route('peminjaman.ajukan') }}" class="text-black hover:text-blue-600 text-lg transition">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="{{ route('peminjaman.ajukan') }}" aria-label="Kembali ke Pengajuan Peminjaman" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
-                <h2 class="text-2xl font-bold text-black">Riwayat Peminjaman Terakhir</h2>
+                <h2 class="text-2xl font-bold text-black">Riwayat Arsip Terakhir</h2>
             </div>
 
-            <!-- FILTER BARU (Grid 2 Baris, 4 Kolom) -->
-            <form method="GET" action="{{ route('peminjaman.riwayat') }}" class="mb-8 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <form method="GET" action="{{ route('arsip.riwayat') }}" class="mb-8 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Nama Surat" aria-label="Cari nama surat"
+                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <input type="text" name="nomor_dokumen" value="{{ $filters['nomor_dokumen'] ?? '' }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen"
+                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
 
-                    <!-- BARIS 1 -->
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Nama Surat" aria-label="Cari nama surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
-                    <input type="text" name="nomor_dokumen" value="{{ $filters['nomor_dokumen'] ?? '' }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
-
-                    <select name="jenis_surat_id" aria-label="Jenis Surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <select name="jenis_surat_id" aria-label="Jenis Surat"
+                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Jenis Surat</option>
                         @foreach ($jenisSurats as $jenis)
                             <option value="{{ $jenis->id }}" @selected(($filters['jenis_surat_id'] ?? null) == $jenis->id)>{{ $jenis->name }}</option>
                         @endforeach
                     </select>
 
-                    <select name="sifat_surat_id" aria-label="Sifat Surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <select name="sifat_surat_id" aria-label="Sifat Surat"
+                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Sifat Surat</option>
                         @foreach ($sifatSurats as $sifat)
                             <option value="{{ $sifat->id }}" @selected(($filters['sifat_surat_id'] ?? null) == $sifat->id)>{{ $sifat->name }}</option>
@@ -118,10 +127,10 @@
                         <option value="digital" @selected(($filters['tanda_tangan'] ?? '') === 'digital')>Digital</option>
                         <option value="konvensional" @selected(($filters['tanda_tangan'] ?? '') === 'konvensional')>Konvensional</option>
                     </select>
-                    <input type="date" name="tanggal_dokumen" value="{{ $filters['tanggal_dokumen'] ?? '' }}" aria-label="Tanggal Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <input type="date" name="tanggal_dokumen" value="{{ $filters['tanggal_dokumen'] ?? '' }}" aria-label="Tanggal Dokumen"
+                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
 
-                    <!-- Modal Custom Klasifikasi -->
-                    <div class="relative w-full min-w-0" data-klasifikasi-root="riwayat-peminjaman-klasifikasi">
+                    <div class="relative w-full min-w-0" data-klasifikasi-root="riwayat-arsip-klasifikasi">
                         @php
                             $selectedKlasifikasi = $klasifikasis->first(fn ($item) => (string) $item->id === (string) (($filters['klasifikasi_arsip_id'] ?? '') ?: ''));
                         @endphp
@@ -162,12 +171,13 @@
                         </div>
                     </div>
 
-                    <a href="{{ route('peminjaman.riwayat') }}" class="flex h-[42px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                    <a href="{{ route('arsip.riwayat') }}" class="flex h-[42px] w-full items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
                         Reset
                     </a>
                 </div>
             </form>
 
+            <!-- Tabel Riwayat Arsip Terakhir -->
             <div class="mb-8 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
                 <table class="min-w-[1100px] w-full border-collapse text-left">
                     <thead class="bg-slate-100 text-gray-700">
@@ -177,47 +187,51 @@
                             <th class="px-6 py-4 text-sm font-bold">Jenis Surat</th>
                             <th class="px-6 py-4 text-sm font-bold">Sifat Surat</th>
                             <th class="px-6 py-4 text-sm font-bold">Kode Klasifikasi</th>
-                            <th class="px-6 py-4 text-sm font-bold">Tanggal Mulai</th>
-                            <th class="px-6 py-4 text-sm font-bold">Tanggal Selesai</th>
+                            <th class="px-6 py-4 text-sm font-bold">Tanggal Dokumen</th>
+                            <th class="px-6 py-4 text-sm font-bold">Tanggal Upload</th>
                             <th class="px-6 py-4 text-sm font-bold">Status</th>
                             <th class="px-6 py-4 text-sm font-bold">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-sm">
-                        @forelse ($riwayatPeminjaman as $peminjaman)
+                        @forelse ($riwayatArsip as $arsip)
                             @php
-                                $status = $peminjaman->display_status;
-                                $statusStyles = [
-                                    'Ditolak' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
-                                    'Diterima' => ['text' => 'text-green-600', 'dot' => 'bg-green-500'],
-                                    'Menunggu' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
-                                    'Aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
-                                    'Selesai' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
-                                ];
-                                $statusStyle = $statusStyles[$status] ?? ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'];
+                                $status = ucfirst(str_replace('_', ' ', (string) $arsip->status));
+                                $statusColor = match (strtolower((string) $arsip->status)) {
+                                    'aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
+                                    'ditolak', 'nonaktif' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
+                                    'menunggu', 'menunggu_validasi' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
+                                    default => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                };
                             @endphp
-                            <tr class="hover:bg-gray-50 transition">
-                                <td class="px-6 py-3.5 font-medium text-gray-700">{{ $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ $peminjaman->klasifikasiArsip?->kode ?? $peminjaman->arsip?->klasifikasiArsip?->kode ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ optional($peminjaman->tanggal_mulai)->format('d/m/Y') ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-gray-600">{{ optional($peminjaman->tanggal_selesai)->format('d/m/Y') ?? '-' }}</td>
+                            <tr class="transition hover:bg-gray-50">
+                                <td class="px-6 py-3.5 font-medium text-gray-700">{{ $arsip->nama_arsip }}</td>
+                                <td class="px-6 py-3.5 text-gray-600">{{ $arsip->nomor_dokumen ?: '-' }}</td>
+                                <td class="px-6 py-3.5 text-gray-600">{{ $arsip->kategori?->name ?? '-' }}</td>
+                                <td class="px-6 py-3.5 text-gray-600">{{ $arsip->sifatSurat?->name ?? '-' }}</td>
+                                <td class="px-6 py-3.5 text-gray-600">{{ $arsip->klasifikasiArsip?->kode ?? '-' }}</td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-gray-600">{{ $arsip->tanggal_dokumen?->format('d/m/Y') ?? '-' }}</td>
+                                <td class="whitespace-nowrap px-6 py-3.5 text-gray-600">{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}</td>
                                 <td class="px-6 py-3.5">
-                                    <span class="inline-flex items-center gap-1.5 font-semibold {{ $statusStyle['text'] }}">
-                                        <span class="h-2 w-2 rounded-full {{ $statusStyle['dot'] }}"></span>
+                                    <span class="inline-flex items-center gap-1.5 font-semibold {{ $statusColor['text'] }}">
+                                        <span class="h-2 w-2 rounded-full {{ $statusColor['dot'] }}"></span>
                                         {{ $status }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-3.5">
-                                    <a href="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                    @if ($arsip->file_path)
+                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($arsip->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-gray-400">File tidak tersedia</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="9" class="px-6 py-10 text-center text-sm text-gray-500">
-                                    {{ $search !== '' || (($filters['jenis_surat_id'] ?? null) || ($filters['sifat_surat_id'] ?? null) || ($filters['kategori_arsip_id'] ?? null) || ($filters['tanggal_dokumen'] ?? null) || ($filters['klasifikasi_arsip_id'] ?? null)) ? 'Tidak ada data yang sesuai dengan filter.' : 'Belum ada peminjaman aktif.' }}
+                                    {{ $search !== '' || collect($filters)->filter()->isNotEmpty() ? 'Tidak ada arsip yang sesuai dengan filter.' : 'Belum ada riwayat arsip.' }}
                                 </td>
                             </tr>
                         @endforelse
@@ -225,11 +239,11 @@
                 </table>
             </div>
 
-            @if ($riwayatPeminjaman->hasPages())
+            @if ($riwayatArsip->hasPages())
                 <div class="mt-6">
                     <nav class="flex justify-center gap-2" aria-label="Pagination">
-                        @foreach ($riwayatPeminjaman->getUrlRange(max(1, $riwayatPeminjaman->currentPage() - 2), min($riwayatPeminjaman->lastPage(), $riwayatPeminjaman->currentPage() + 2)) as $page => $url)
-                            <a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $riwayatPeminjaman->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $riwayatPeminjaman->currentPage()])>{{ $page }}</a>
+                        @foreach ($riwayatArsip->getUrlRange(max(1, $riwayatArsip->currentPage() - 2), min($riwayatArsip->lastPage(), $riwayatArsip->currentPage() + 2)) as $page => $url)
+                            <a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $riwayatArsip->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $riwayatArsip->currentPage()])>{{ $page }}</a>
                         @endforeach
                     </nav>
                 </div>
@@ -242,15 +256,9 @@
             const submenu = document.getElementById('submenu-arsip');
             const ikonPanah = document.getElementById('ikon-panah');
 
-            if (submenu.classList.contains('max-h-0')) {
-                submenu.classList.remove('max-h-0');
-                submenu.classList.add('max-h-40');
-                ikonPanah.classList.add('rotate-180');
-            } else {
-                submenu.classList.remove('max-h-40');
-                submenu.classList.add('max-h-0');
-                ikonPanah.classList.remove('rotate-180');
-            }
+            submenu.classList.toggle('max-h-0');
+            submenu.classList.toggle('max-h-40');
+            ikonPanah.classList.toggle('rotate-180');
         }
 
         const klasifikasiRoot = document.querySelector('[data-klasifikasi-root]');

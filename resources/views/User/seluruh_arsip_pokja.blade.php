@@ -46,7 +46,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a> 
                 <a href="{{ route('arsip.seluruh') }}" aria-current="page" class="flex items-center gap-3 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -61,28 +61,28 @@
         </form>
     </aside>
 
-    <main class="ml-64 flex min-h-screen flex-1 flex-col">
+    <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f4f5] px-8 py-6">
         </header>
 
-        <section class="w-full max-w-[1600px] px-5 pb-10 sm:px-8">
+        <section class="box-border w-full min-w-0 px-3 pb-10 sm:px-5">
             <h2 class="mb-6 text-3xl font-bold text-black">Seluruh Arsip</h2>
 
-            <form method="GET" action="{{ route('arsip.seluruh') }}" class="mb-8 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <form method="GET" action="{{ route('arsip.seluruh') }}" class="mb-8 min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
                     <input type="search" name="nama_surat" value="{{ $filters['nama_surat'] ?? '' }}" placeholder="Nama Surat" aria-label="Nama Surat"
-                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                     <input type="text" name="nomor_dokumen" value="{{ $filters['nomor_dokumen'] ?? '' }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen"
-                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                     <select name="jenis_surat_id" aria-label="Jenis Surat"
-                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Jenis Surat</option>
                         @foreach ($jenisSurats as $jenisSurat)
                             <option value="{{ $jenisSurat->id }}" @selected(($filters['jenis_surat_id'] ?? '') == $jenisSurat->id)>{{ $jenisSurat->name }}</option>
                         @endforeach
                     </select>
                     <select name="sifat_surat_id" aria-label="Sifat Surat"
-                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Sifat Surat</option>
                         @foreach ($sifatSurats as $sifatSurat)
                             <option value="{{ $sifatSurat->id }}" @selected(($filters['sifat_surat_id'] ?? '') == $sifatSurat->id)>{{ $sifatSurat->name }}</option>
@@ -94,13 +94,13 @@
                 </div>
 
                 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <select name="tanda_tangan" aria-label="Kategori" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <select name="tanda_tangan" aria-label="Kategori" class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Kategori</option>
                         <option value="digital" @selected(($filters['tanda_tangan'] ?? '') === 'digital')>Digital</option>
                         <option value="konvensional" @selected(($filters['tanda_tangan'] ?? '') === 'konvensional')>Konvensional</option>
                     </select>
                     <input type="date" name="tanggal_dokumen" value="{{ $filters['tanggal_dokumen'] ?? '' }}" aria-label="Tanggal Dokumen"
-                        class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        class="h-[42px] w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
 
                     <div class="relative w-full min-w-0" data-klasifikasi-root>
                         @php
@@ -148,19 +148,19 @@
                 </div>
             </form>
 
-            <div class="mb-8 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-                <table class="min-w-[1200px] w-full border-collapse text-left">
+            <div class="mb-8 w-full min-w-0 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                <table class="w-full table-fixed border-collapse text-left">
                     <thead class="bg-slate-100 text-gray-700">
                         <tr>
-                            <th class="px-5 py-4 text-sm font-bold">Nama Arsip</th>
-                            <th class="px-5 py-4 text-sm font-bold">Nomor Dokumen</th>
-                            <th class="px-5 py-4 text-sm font-bold">Jenis Surat</th>
-                            <th class="px-5 py-4 text-sm font-bold">Sifat Surat</th>
-                            <th class="px-5 py-4 text-sm font-bold">Kelompok Kerja</th>
-                            <th class="px-5 py-4 text-sm font-bold">Kode Klasifikasi</th>
-                            <th class="px-5 py-4 text-sm font-bold">Tanggal Upload</th>
-                            <th class="px-5 py-4 text-sm font-bold">Status</th>
-                            <th class="px-5 py-4 text-sm font-bold">Aksi</th>
+                            <th class="w-[23%] px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Nama Arsip</th>
+                            <th class="w-[15%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Nomor Dokumen</th>
+                            <th class="w-[10%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Jenis Surat</th>
+                            <th class="w-[8%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Sifat Surat</th>
+                            <th class="w-[11%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Kelompok Kerja</th>
+                            <th class="w-[9%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Kode Klasifikasi</th>
+                            <th class="w-[10%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Tanggal Upload</th>
+                            <th class="w-[7%] break-words px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Status</th>
+                            <th class="w-[7%] px-2 py-4 text-sm font-bold sm:px-3 xl:px-5">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-sm">
@@ -175,19 +175,19 @@
                                 };
                             @endphp
                             <tr class="transition hover:bg-gray-50">
-                                <td class="px-5 py-3.5 font-medium text-gray-700">{{ $arsip->nama_arsip }}</td>
-                                <td class="px-5 py-3.5 text-gray-600">{{ $arsip->nomor_dokumen ?: '-' }}</td>
-                                <td class="px-5 py-3.5 text-gray-600">{{ $arsip->kategori?->name ?? '-' }}</td>
-                                <td class="px-5 py-3.5 text-gray-600">{{ $arsip->sifatSurat?->name ?? '-' }}</td>
-                                <td class="px-5 py-3.5 text-gray-600">{{ $arsip->pokja?->name ?? '-' }}</td>
-                                <td class="px-5 py-3.5 text-gray-600">{{ $arsip->klasifikasiArsip?->kode ?? '-' }}</td>
-                                <td class="whitespace-nowrap px-5 py-3.5 text-gray-600">{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}</td>
-                                <td class="px-5 py-3.5">
+                                <td class="break-words px-2 py-3.5 font-medium text-gray-700 sm:px-3 xl:px-5">{{ $arsip->nama_arsip }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->nomor_dokumen ?: '-' }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->kategori?->name ?? '-' }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->sifatSurat?->name ?? '-' }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->pokja?->name ?? '-' }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->klasifikasiArsip?->kode ?? '-' }}</td>
+                                <td class="break-words px-2 py-3.5 text-gray-600 sm:px-3 xl:px-5">{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}</td>
+                                <td class="break-words px-2 py-3.5 sm:px-3 xl:px-5">
                                     <span class="font-semibold {{ $statusColor }}">{{ $status ?: '-' }}</span>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td class="px-2 py-3.5 sm:px-3 xl:px-5">
                                     <button type="button" data-metadata-button data-url="{{ route('arsip.seluruh.metadata', ['arsipId' => $arsip->id]) }}"
-                                        class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                        class="inline-flex rounded-md bg-blue-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 sm:px-3">
                                         Lihat
                                     </button>
                                 </td>

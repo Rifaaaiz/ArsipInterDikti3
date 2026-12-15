@@ -72,6 +72,10 @@
                 <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
             @endif
 
+            @if (session('error'))
+                <div role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+            @endif
+
             @if ($errors->any())
                 <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
             @endif
@@ -105,6 +109,7 @@
                         <thead class="border-b border-gray-200 bg-gray-50">
                         <tr>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                            <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -119,19 +124,35 @@
                         @forelse ($menungguValidasi as $peminjaman)
                             @php
                                 $fileUrl = $peminjaman->file_pengajuan
-                                    ? asset('storage/' . $peminjaman->file_pengajuan)
-                                    : ($peminjaman->arsip?->file_path ? asset('storage/' . $peminjaman->arsip->file_path) : null);
+                                    ? route('admin-tu.peminjaman.file', $peminjaman)
+                                    : ($peminjaman->arsip?->file_path ? route('admin-tu.peminjaman.file', $peminjaman) : null);
                             @endphp
                             <tr class="hover:bg-gray-100 transition">
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->user?->pokja?->name ?? $peminjaman->arsip?->pokja?->name ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->klasifikasiArsip?->kode ?? $peminjaman->arsip?->klasifikasiArsip?->kode ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->tanggal_mulai?->format('d/m/Y') ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->tanggal_selesai?->format('d/m/Y') ?? '-' }}</td>
-                                <td class="border border-gray-300 py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->display_status }}</td>
-                                <td class="border border-gray-300 py-3 px-2">
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->user?->pokja?->name ?? $peminjaman->arsip?->pokja?->name ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->klasifikasiArsip?->kode ?? $peminjaman->arsip?->klasifikasiArsip?->kode ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->tanggal_mulai?->format('d/m/Y') ?? '-' }}</td>
+                                <td class="py-3 px-5 text-sm text-gray-500 font-semibold">{{ $peminjaman->tanggal_selesai?->format('d/m/Y') ?? '-' }}</td>
+                                <td class="py-3 px-5">
+                                    @php
+                                        $status = $peminjaman->display_status;
+                                        $statusStyles = [
+                                            'Ditolak' => ['badge' => 'bg-red-100 text-red-700', 'dot' => 'bg-red-500'],
+                                            'Diterima' => ['badge' => 'bg-green-100 text-green-700', 'dot' => 'bg-green-500'],
+                                            'Menunggu' => ['badge' => 'bg-yellow-100 text-yellow-700', 'dot' => 'bg-yellow-500'],
+                                            'Aktif' => ['badge' => 'bg-blue-100 text-blue-700', 'dot' => 'bg-blue-500'],
+                                            'Selesai' => ['badge' => 'bg-gray-200 text-gray-700', 'dot' => 'bg-gray-500'],
+                                        ];
+                                        $statusStyle = $statusStyles[$status] ?? ['badge' => 'bg-gray-200 text-gray-700', 'dot' => 'bg-gray-500'];
+                                    @endphp
+                                    <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold {{ $statusStyle['badge'] }}">
+                                        <span class="h-2 w-2 rounded-full {{ $statusStyle['dot'] }}"></span> {{ $status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-2">
                                     <div class="flex flex-wrap gap-2">
                                         @if ($fileUrl)
                                             <a href="{{ $fileUrl }}" target="_blank" rel="noopener" class="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm font-semibold hover:bg-blue-700 transition">Lihat File</a>
@@ -154,7 +175,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-6 py-8 text-center text-sm text-gray-500">Belum ada peminjaman yang menunggu validasi.</td></tr>
+                            <tr><td colspan="10" class="px-6 py-8 text-center text-sm text-gray-500">Belum ada peminjaman yang menunggu validasi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -12,8 +12,8 @@
     <main class="{{ request()->ajax() ? 'w-full' : 'mx-auto w-full max-w-4xl px-4 py-8 sm:px-6' }}">
         @unless (request()->ajax())
         <header class="mb-6 flex items-center justify-between gap-4">
-            <a href="{{ route('pokja.peminjaman.aktif') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
-                <span aria-hidden="true">&larr;</span>Kembali ke Peminjaman Aktif
+            <a href="{{ route('pokja.peminjaman.aktif') }}" aria-label="Kembali ke Peminjaman Aktif" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                <x-back-icon />
             </a>
             <span class="text-sm font-semibold text-slate-700">{{ $user->name }}</span>
         </header>
@@ -27,6 +27,10 @@
                 <div>
                     <dt class="text-sm font-medium text-slate-500">Nama Surat</dt>
                     <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $peminjaman->nama_surat ?: $peminjaman->arsip?->nama_arsip ?: '-' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-slate-500">Nomor Dokumen</dt>
+                    <dd class="mt-1 text-sm text-slate-800">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-slate-500">Jenis Surat</dt>
@@ -49,6 +53,10 @@
                     <dd class="mt-1 text-sm text-slate-800">{{ $peminjaman->tanggal_selesai?->format('d/m/Y') ?? '-' }}</dd>
                 </div>
                 <div>
+                    <dt class="text-sm font-medium text-slate-500">Durasi</dt>
+                    <dd class="mt-1 text-sm text-slate-800">{{ $peminjaman->tanggal_mulai && $peminjaman->tanggal_selesai ? $peminjaman->tanggal_mulai->diffInDays($peminjaman->tanggal_selesai) + 1 . ' hari' : '-' }}</dd>
+                </div>
+                <div>
                     <dt class="text-sm font-medium text-slate-500">Status</dt>
                     <dd class="mt-1 text-sm text-slate-800">{{ $peminjaman->display_status }}</dd>
                 </div>
@@ -62,8 +70,25 @@
                 </div>
             </dl>
 
+            @if ($peminjaman->balasans->isNotEmpty())
+                <section class="mt-6 border-t border-slate-200 pt-5">
+                    <h2 class="mb-3 text-sm font-bold text-slate-900">Balasan Surat</h2>
+                    <ul class="space-y-3">
+                        @foreach ($peminjaman->balasans as $balasan)
+                            <li class="rounded-lg bg-slate-50 px-4 py-3 text-sm">
+                                <p class="font-semibold text-slate-800">{{ $balasan->user?->name ?? 'Pengguna' }} · {{ $balasan->user?->role?->name ?? 'Pengguna' }} · {{ $balasan->created_at?->format('d/m/Y H:i') ?? '-' }}</p>
+                                <p class="mt-1 whitespace-pre-line text-slate-700">{{ $balasan->isi_balasan }}</p>
+                                @if ($balasan->attachment_path)
+                                    <a href="{{ route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasan]) }}" class="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">Lihat lampiran balasan</a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @if ($peminjaman->file_pengajuan)
-                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($peminjaman->file_pengajuan) }}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Lihat File Pengajuan</a>
+                <a href="{{ route('pokja.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Lihat File Pengajuan</a>
             @endif
 
             @if ($peminjaman->validations->isNotEmpty())

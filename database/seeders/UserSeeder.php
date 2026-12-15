@@ -9,13 +9,13 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\Pokja;
 
-class AdminPokjaSeeder extends Seeder
+class UserSeeder extends Seeder
 {
     public function run(): void
     {
         $role = Role::updateOrCreate(
-            ['slug' => 'admin_pokja'],
-            ['name' => 'Admin Pokja']
+            ['slug' => 'user'],
+            ['name' => 'User']
         );
 
         $ketuaRole = Role::updateOrCreate(
@@ -61,7 +61,7 @@ class AdminPokjaSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'adminpokja'],
             [
-                'name' => 'Admin Pokja Kelembagaan',
+                'name' => 'User Kelembagaan',
                 'email' => 'adminpokja@simarsip.test',
                 'password' => Hash::make('12345678'),
                 'role_id' => $role->id,

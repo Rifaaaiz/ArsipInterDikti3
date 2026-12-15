@@ -59,8 +59,8 @@
 
         <div class="px-8 pb-10">
             <div class="flex items-center gap-3 mb-6">
-                <a href="{{ route('admin-tu.laporan.arsip') }}" class="text-black hover:text-blue-600 text-lg transition">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="{{ route('admin-tu.laporan.arsip') }}" aria-label="Kembali ke Laporan Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <span class="text-sm font-bold text-gray-500">Tambah Arsip - Admin TU</span>
             </div>

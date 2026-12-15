@@ -54,8 +54,8 @@
             
             <!-- BAGIAN YANG DIUBAH: Mengganti justify-between menjadi gap-4 dan items-center -->
             <div class="flex items-center gap-4 mb-6">
-                <a href="{{ route('admin-tu.dashboard') }}" class="text-black hover:text-blue-600 text-xl transition">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="{{ route('admin-tu.dashboard') }}" aria-label="Kembali ke Dashboard Admin TU" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h2 class="text-3xl font-bold text-black">Peminjaman Aktif</h2>
             </div>
@@ -66,6 +66,7 @@
                         <thead class="bg-gray-50 border-b border-gray-200">
                             <tr>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Nama Surat</th>
+                                <th class="py-4 px-6 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Pengaju</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Pokja</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Tanggal Mulai</th>
@@ -79,6 +80,7 @@
                                 @php($filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path)
                                 <tr class="hover:bg-gray-50 transition">
                                     <td class="py-3.5 px-6 text-gray-600 font-medium">{{ $peminjaman->nama_surat }}</td>
+                                    <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->user?->name ?? $peminjaman->user?->username ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->user?->pokja?->name ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->tanggal_mulai?->format('d/m/Y') ?? '-' }}</td>
@@ -101,14 +103,14 @@
                                     </td>
                                     <td class="py-3.5 px-6">
                                         @if ($filePath)
-                                            <a href="{{ asset('storage/' . $filePath) }}" target="_blank" rel="noopener" class="text-blue-600 font-semibold hover:underline">Lihat File</a>
+                                            <a href="{{ route('admin-tu.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold hover:underline">Lihat File</a>
                                         @else
                                             <span class="text-xs text-gray-400">File tidak tersedia.</span>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="py-10 px-6 text-center text-sm text-gray-500">Belum ada peminjaman aktif.</td></tr>
+                                <tr><td colspan="8" class="py-10 px-6 text-center text-sm text-gray-500">Belum ada peminjaman aktif.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

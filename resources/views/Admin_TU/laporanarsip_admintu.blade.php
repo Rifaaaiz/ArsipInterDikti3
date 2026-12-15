@@ -232,7 +232,7 @@
                                     <td class="px-5 py-4 text-sm text-gray-500">{{ $arsip->retensi_keterangan ?? '-' }}</td>
                                     <td class="px-5 py-4 text-center">
                                         @if ($arsip->file_path)
-                                            <a href="{{ asset('storage/' . $arsip->file_path) }}" target="_blank" rel="noopener" 
+                                            <a href="{{ route('admin-tu.laporan.arsip.file', $arsip) }}" target="_blank" rel="noopener noreferrer"
                                                class="inline-flex rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700">
                                                 Lihat
                                             </a>

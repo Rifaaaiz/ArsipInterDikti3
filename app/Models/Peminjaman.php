@@ -15,6 +15,7 @@ class Peminjaman extends Model
     protected $fillable = [
     'arsip_id',
     'nama_surat',
+    'nomor_dokumen',
     'kategori_id',
     'sifat_surat_id',
     'klasifikasi_arsip_id',
@@ -96,10 +97,7 @@ class Peminjaman extends Model
 
     public function scopeActiveNow(Builder $query): Builder
     {
-        return $query->where(function (Builder $subQuery) {
-                $subQuery->where('status', 'aktif')
-                    ->orWhere('status', 'disetujui');
-            })
+        return $query->where('status', 'aktif')
             ->whereDate('tanggal_mulai', '<=', now()->toDateString())
             ->whereDate('tanggal_selesai', '>=', now()->toDateString());
     }
@@ -117,11 +115,19 @@ class Peminjaman extends Model
             return 'Menunggu';
         }
 
-        if (in_array($status, ['selesai', 'dikembalikan'], true)) {
+        if ($status === 'disetujui') {
+            return 'Disetujui Superadmin';
+        }
+
+        if ($status === 'dikembalikan') {
+            return 'Dikembalikan';
+        }
+
+        if ($status === 'selesai') {
             return 'Selesai';
         }
 
-        if (! in_array($status, ['aktif', 'disetujui'], true)) {
+        if ($status !== 'aktif') {
             return 'Menunggu';
         }
 
@@ -145,7 +151,7 @@ class Peminjaman extends Model
         return $query->where(function (Builder $query) {
             $query->where('status', 'selesai')
                 ->orWhere(function (Builder $subQuery) {
-                    $subQuery->whereIn('status', ['aktif', 'disetujui'])
+                    $subQuery->where('status', 'aktif')
                         ->whereDate('tanggal_selesai', '<', now()->toDateString());
                 });
         });

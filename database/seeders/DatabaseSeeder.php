@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
             KategoriArsipSeeder::class,
             KlasifikasiArsipSeeder::class,
             JraHierarchySeeder::class,
-            AdminPokjaSeeder::class,
+            UserSeeder::class,
         ]);
     }
 }

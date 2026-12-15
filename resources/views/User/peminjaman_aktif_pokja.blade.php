@@ -55,7 +55,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -73,8 +73,8 @@
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         <header class="px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#f4f4f5]">
             <div class="flex items-center gap-4">
-                <a href="/dashboard-pokja" class="text-black hover:text-blue-600 text-lg transition">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="/dashboard-pokja" aria-label="Kembali ke Dashboard User" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
             </div>
             <div class="flex items-center gap-3">
@@ -174,6 +174,8 @@
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Kode Klasifikasi</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Tanggal Mulai</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Tanggal Selesai</th>
+                                <th class="py-4 px-6 text-sm font-bold text-gray-700">Durasi</th>
+                                <th class="py-4 px-6 text-sm font-bold text-gray-700">Balasan Superadmin</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Status</th>
                                 <th class="py-4 px-6 text-sm font-bold text-gray-700">Aksi</th>
                             </tr>
@@ -181,25 +183,41 @@
                         <tbody class="divide-y divide-gray-100 text-sm">
                             @forelse ($peminjamans as $peminjaman)
                                 <tr class="hover:bg-gray-50 transition">
+                                    @php
+                                        $balasanSuperadmin = $peminjaman->balasans->last(
+                                            fn ($balasan) => $balasan->user?->role?->slug === 'superadmin'
+                                        );
+                                        $status = in_array($peminjaman->status, ['menunggu_validasi', 'disetujui'], true)
+                                            ? 'Menunggu'
+                                            : $peminjaman->display_status;
+                                        $statusStyles = [
+                                            'Ditolak' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
+                                            'Diterima' => ['text' => 'text-green-600', 'dot' => 'bg-green-500'],
+                                            'Menunggu' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
+                                            'Aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
+                                            'Selesai' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
+                                        ];
+                                        $statusStyle = $statusStyles[$status] ?? ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'];
+                                    @endphp
                                     <td class="py-3.5 px-6 text-gray-600 font-medium">{{ $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat }}</td>
-                                    <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
+                                    <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->klasifikasiArsip?->kode ?? $peminjaman->arsip?->klasifikasiArsip?->kode ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ optional($peminjaman->tanggal_mulai)->format('d/m/Y') ?? '-' }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ optional($peminjaman->tanggal_selesai)->format('d/m/Y') ?? '-' }}</td>
+                                    <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->tanggal_mulai && $peminjaman->tanggal_selesai ? $peminjaman->tanggal_mulai->diffInDays($peminjaman->tanggal_selesai) + 1 . ' hari' : '-' }}</td>
+                                    <td class="py-3.5 px-6 text-gray-600">
+                                        @if ($balasanSuperadmin)
+                                            <p>{{ \Illuminate\Support\Str::limit($balasanSuperadmin->isi_balasan, 80) }}</p>
+                                            @if ($balasanSuperadmin->attachment_path)
+                                                <a href="{{ route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasanSuperadmin]) }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex text-xs font-semibold text-blue-700 hover:text-blue-800">Lihat lampiran</a>
+                                            @endif
+                                        @else
+                                            <span class="text-gray-400">Belum ada balasan</span>
+                                        @endif
+                                    </td>
                                     <td class="py-3.5 px-6">
-                                        @php
-                                            $status = $peminjaman->display_status;
-                                            $statusStyles = [
-                                                'Ditolak' => ['text' => 'text-red-600', 'dot' => 'bg-red-500'],
-                                                'Diterima' => ['text' => 'text-green-600', 'dot' => 'bg-green-500'],
-                                                'Menunggu' => ['text' => 'text-yellow-600', 'dot' => 'bg-yellow-500'],
-                                                'Aktif' => ['text' => 'text-blue-600', 'dot' => 'bg-blue-500'],
-                                                'Selesai' => ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'],
-                                            ];
-                                            $statusStyle = $statusStyles[$status] ?? ['text' => 'text-gray-600', 'dot' => 'bg-gray-500'];
-                                        @endphp
                                         <span class="inline-flex items-center gap-1.5 font-medium {{ $statusStyle['text'] }}">
                                             <span class="w-2 h-2 rounded-full {{ $statusStyle['dot'] }}"></span> {{ $status }}
                                         </span>
@@ -207,19 +225,12 @@
                                     <td class="py-3.5 px-6">
                                         <div class="flex flex-wrap gap-2">
                                             <button type="button" data-detail-url="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700" aria-haspopup="dialog">Lihat</button>
-                                            @if ((int) $peminjaman->user_id === (int) auth()->id() && $peminjaman->balasans->contains(fn ($balasan) => $balasan->attachment_path))
-                                                <a href="{{ route('pokja.peminjaman.aktif.balasan.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="rounded-md border border-blue-500 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">Lihat Surat Balasan</a>
-                                            @elseif ((int) $peminjaman->user_id === (int) auth()->id() && $peminjaman->balasans->isNotEmpty())
-                                                <span class="self-center text-xs text-gray-400">Balasan belum memiliki lampiran</span>
-                                            @elseif ((int) $peminjaman->user_id === (int) auth()->id())
-                                                <span class="self-center text-xs text-gray-400">Belum ada balasan</span>
-                                            @endif
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="py-8 px-6 text-center text-sm text-gray-500">Belum ada pengajuan menunggu validasi atau peminjaman aktif.</td>
+                                    <td colspan="11" class="py-8 px-6 text-center text-sm text-gray-500">Belum ada pengajuan peminjaman.</td>
                                 </tr>
                             @endforelse
                         </tbody>

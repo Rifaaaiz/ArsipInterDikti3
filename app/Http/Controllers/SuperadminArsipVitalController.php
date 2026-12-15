@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VitalArchiveFilterRequest;
 use App\Models\Arsip;
 use App\Models\ArsipVital;
 use App\Models\KategoriArsip;
@@ -17,9 +18,9 @@ use Illuminate\Support\Str;
 
 class SuperadminArsipVitalController extends Controller
 {
-    public function index(Request $request)
+    public function index(VitalArchiveFilterRequest $request)
     {
-        $filters = $this->validateVitalFilters($request);
+        $filters = $request->filters();
         $arsipVitals = $this->vitalQuery('aktif', $filters)->paginate(10)->withQueryString();
 
         return view('Super_Admin.surat_vital_aktif_arsip', [
@@ -33,9 +34,9 @@ class SuperadminArsipVitalController extends Controller
         ]);
     }
 
-    public function indexInactive(Request $request)
+    public function indexInactive(VitalArchiveFilterRequest $request)
     {
-        $filters = $this->validateVitalFilters($request);
+        $filters = $request->filters();
         $arsipVitals = $this->vitalQuery('inaktif', $filters)->paginate(10)->withQueryString();
 
         return view('Super_Admin.surat_vital_inaktif_arsip', [
@@ -55,6 +56,7 @@ class SuperadminArsipVitalController extends Controller
             'kategoris' => KategoriArsip::orderBy('name')->get(),
             'sifatSurats' => SifatSurat::orderBy('name')->get(),
             'klasifikasis' => KlasifikasiArsip::orderedForSelection()->get(),
+            'pokjas' => Pokja::orderBy('name')->get(),
             'submissionToken' => old('submission_token', (string) Str::uuid()),
             'user' => $request->user(),
         ]);
@@ -71,6 +73,7 @@ class SuperadminArsipVitalController extends Controller
             'tanggal_dokumen' => ['required', 'date'],
             'klasifikasi_arsip_id' => ['nullable', 'exists:klasifikasi_arsips,id'],
             'tanda_tangan' => ['required', 'in:digital,konvensional'],
+            'status' => ['required', 'in:aktif,inaktif'],
             'keterangan' => ['nullable', 'string'],
             'file_arsip' => ['required', 'file', 'mimes:pdf,doc,docx,zip,rar,jpg,jpeg,png,gif,bmp,webp', 'max:5120'],
         ], [
@@ -105,7 +108,7 @@ class SuperadminArsipVitalController extends Controller
                     'submission_token' => $validated['submission_token'],
                 ]);
 
-                $arsip->arsipVital()->create(['status' => 'aktif']);
+                $arsip->arsipVital()->create(['status' => $validated['status']]);
             });
         } catch (\Throwable $exception) {
             if ($storedPath && Storage::disk('public')->exists($storedPath)) {
@@ -116,7 +119,9 @@ class SuperadminArsipVitalController extends Controller
         }
 
         return redirect()
-            ->route('superadmin.arsip-vital.aktif')
+            ->route($validated['status'] === 'aktif'
+                ? 'superadmin.arsip-vital.aktif'
+                : 'superadmin.arsip-vital.inaktif')
             ->with('success', 'Arsip vital berhasil ditambahkan.');
     }
 
@@ -133,11 +138,11 @@ class SuperadminArsipVitalController extends Controller
         return $disk->response($arsip->file_path);
     }
 
-    public function deleteInactive(Request $request, ArsipVital $arsipVital)
+    public function deleteInactive(VitalArchiveFilterRequest $request, ArsipVital $arsipVital)
     {
         abort_unless($arsipVital->status === 'inaktif', 404);
 
-        $filters = $this->validateVitalFilters($request);
+        $filters = $request->filters();
         $arsip = $arsipVital->arsip;
         abort_unless($arsip && ! $arsip->trashed(), 404);
 
@@ -182,42 +187,18 @@ class SuperadminArsipVitalController extends Controller
             ->with('success', 'Arsip berhasil dihapus.');
     }
 
-    private function validateVitalFilters(Request $request): array
-    {
-        $validated = $request->validate([
-            'nama_arsip' => ['nullable', 'string', 'max:255'],
-            'nomor_dokumen' => ['nullable', 'string', 'max:255'],
-            'jenis_surat_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
-            'sifat_surat_id' => ['nullable', 'integer', 'exists:sifat_surats,id'],
-            'kategori' => ['nullable', 'in:digital,konvensional'],
-            'tanggal_upload' => ['nullable', 'date'],
-            'klasifikasi_arsip_id' => ['nullable', 'integer', 'exists:klasifikasi_arsips,id'],
-            'page' => ['nullable', 'integer', 'min:1'],
-        ]);
-
-        return [
-            'nama_arsip' => $validated['nama_arsip'] ?? '',
-            'nomor_dokumen' => $validated['nomor_dokumen'] ?? '',
-            'jenisSuratId' => $validated['jenis_surat_id'] ?? '',
-            'sifatSuratId' => $validated['sifat_surat_id'] ?? '',
-            'kategori' => $validated['kategori'] ?? '',
-            'tanggalUpload' => $validated['tanggal_upload'] ?? '',
-            'klasifikasiId' => $validated['klasifikasi_arsip_id'] ?? '',
-        ];
-    }
-
     private function vitalQuery(string $status, array $filters)
     {
         return ArsipVital::with([
-                'arsip.kategori',
-                'arsip.sifatSurat',
-                'arsip.klasifikasiArsip',
-            ])
-            ->where('status', $status)
+            'arsip.kategori',
+            'arsip.sifatSurat',
+            'arsip.klasifikasiArsip',
+        ])
+            ->status($status)
             ->whereHas('arsip', function ($query) use ($filters) {
                 $query->whereNotIn('status', ['dihapus'])
-                    ->when($filters['nama_arsip'] !== '', fn ($builder) => $builder->where('nama_arsip', 'like', '%' . $filters['nama_arsip'] . '%'))
-                    ->when($filters['nomor_dokumen'] !== '', fn ($builder) => $builder->where('nomor_dokumen', 'like', '%' . $filters['nomor_dokumen'] . '%'))
+                    ->when($filters['nama_arsip'] !== '', fn ($builder) => $builder->where('nama_arsip', 'like', '%'.$filters['nama_arsip'].'%'))
+                    ->when($filters['nomor_dokumen'] !== '', fn ($builder) => $builder->where('nomor_dokumen', 'like', '%'.$filters['nomor_dokumen'].'%'))
                     ->when($filters['jenisSuratId'] !== '', fn ($builder) => $builder->where('kategori_arsip_id', $filters['jenisSuratId']))
                     ->when($filters['sifatSuratId'] !== '', fn ($builder) => $builder->where('sifat_surat_id', $filters['sifatSuratId']))
                     ->when($filters['kategori'] !== '', fn ($builder) => $builder->where('tanda_tangan', $filters['kategori']))

@@ -32,20 +32,14 @@
 <body class="flex bg-[#f4f7f6] font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#f4f7f6] px-5 py-5 sm:px-8">
-            <div class="flex min-w-0 items-center gap-3">
-                <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
-                </button>
-                <h1 class="truncate text-xl font-bold text-gray-900 sm:text-2xl">Validasi Usulan Upload</h1>
-            </div>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f6] px-5 py-6 sm:px-8">
             <div class="flex items-center gap-3">
-                <span class="text-sm font-bold text-gray-900">Super Admin</span>
+                <span class="text-base font-bold text-gray-900">{{ $user?->name ?? $user?->username ?? 'Super Admin' }}</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i>
             </div>
         </header>
 
-        <div class="w-full min-w-0 flex-1 px-5 pb-10 sm:px-8">
+        <div class="w-full max-w-400 px-5 pb-10 sm:px-8">
             @if (session('success'))
                 <div data-flash-success="{{ session('success') }}" class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 shadow-sm">
                     <i class="fa-solid fa-circle-check mr-2"></i>{{ session('success') }}
@@ -55,9 +49,12 @@
                 <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-sm">{{ $errors->first() }}</div>
             @endif
 
+            <h2 class="mb-6 text-3xl font-bold text-black">Validasi Usulan Upload</h2>
+
             <form method="GET" action="{{ route('superadmin.peminjaman.validasi') }}" class="mb-5 space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
                     <input type="search" name="search" value="{{ $search }}" placeholder="Nama Surat" aria-label="Nama Surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <input type="search" name="nomor_dokumen" value="{{ $nomorDokumen }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                     <div class="relative w-full">
                         <select name="kategori_id" aria-label="Jenis Surat" class="h-[42px] w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                             <option value="">Jenis Surat</option>
@@ -90,8 +87,8 @@
                         <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500"></i>
                     </div>
                     <div class="relative w-full">
-                        <input type="date" name="tanggal_dokumen" value="{{ $tanggalDokumen }}" aria-label="Tanggal Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
-                        <i class="fa-regular fa-calendar-days pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500"></i>
+                        <input type="date" name="tanggal_dokumen" value="{{ $tanggalDokumen }}" aria-label="Tanggal Dokumen" data-date-filter class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm {{ $tanggalDokumen ? 'text-gray-700' : 'text-transparent' }} focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 {{ $tanggalDokumen ? 'hidden' : '' }}" data-date-placeholder aria-hidden="true">Tanggal Dokumen</span>
                     </div>
                     @php
                         $selectedKlasifikasi = $klasifikasis->first(
@@ -146,10 +143,11 @@
 
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[1000px] border-collapse text-left">
+                    <table class="w-full min-w-[1100px] border-collapse text-left">
                         <thead class="border-b border-gray-200 bg-gray-50">
                             <tr>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -171,7 +169,12 @@
                                     $kodeKlasifikasi = $item->klasifikasiArsip?->kode ?? $item->arsip?->klasifikasiArsip?->kode;
                                 @endphp
                                 <tr class="transition hover:bg-gray-50">
-                                    <td class="px-5 py-4 font-semibold text-gray-700">{{ $namaArsip }}</td>
+                                    <td class="px-5 py-4 font-semibold text-gray-700">
+                                        {{ $namaArsip }}
+                                        <p class="mt-1 text-xs font-normal text-gray-500">Pengaju: {{ $item->user?->name ?? '-' }} · {{ $kelompokKerja ?? '-' }}</p>
+                                        <p class="mt-1 max-w-xs whitespace-pre-line text-xs font-normal text-gray-500">{{ $item->keterangan ?: $item->keperluan ?: '-' }}</p>
+                                    </td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $item->nomor_dokumen ?: $item->arsip?->nomor_dokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $jenisSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $sifatSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $kelompokKerja ?? '-' }}</td>
@@ -184,7 +187,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-2">
                                             @if ($filePath)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                                <a href="{{ route('superadmin.peminjaman.file', $item) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                             @else
                                                 <span class="text-xs text-gray-400">File tidak tersedia</span>
                                             @endif
@@ -202,7 +205,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang menunggu validasi.</td></tr>
+                                <tr><td colspan="10" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang menunggu validasi.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -247,21 +250,19 @@
         };
 
         const setCollapsed = (collapsed) => {
-            pageBody.classList.toggle('sidebar-collapsed', collapsed);
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-            localStorage.setItem('superadmin-sidebar-collapsed', String(collapsed));
+            pageBody.classList.remove('sidebar-collapsed');
+            localStorage.setItem('superadmin-sidebar-collapsed', 'false');
         };
 
         if (desktopQuery.matches) {
             const savedWidth = Number(localStorage.getItem('superadmin-sidebar-width'));
-            const savedCollapsed = localStorage.getItem('superadmin-sidebar-collapsed') === 'true';
             if (savedWidth >= 220 && savedWidth <= 380) {
                 document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
             }
-            setCollapsed(savedCollapsed);
+            setCollapsed();
         }
 
-        sidebarToggle.addEventListener('click', () => {
+        sidebarToggle?.addEventListener('click', () => {
             if (desktopQuery.matches) {
                 setCollapsed(!pageBody.classList.contains('sidebar-collapsed'));
                 return;
@@ -269,13 +270,13 @@
 
             pageBody.classList.add('sidebar-mobile-open');
             sidebarBackdrop.classList.remove('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'true');
+            sidebarToggle?.setAttribute('aria-expanded', 'true');
         });
 
         const closeMobileSidebar = () => {
             pageBody.classList.remove('sidebar-mobile-open');
             sidebarBackdrop.classList.add('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'false');
+            sidebarToggle?.setAttribute('aria-expanded', 'false');
         };
         sidebarBackdrop.addEventListener('click', closeMobileSidebar);
         window.addEventListener('resize', () => {
@@ -285,8 +286,7 @@
                 if (savedWidth >= 220 && savedWidth <= 380) {
                     document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
                 }
-                const savedCollapsed = localStorage.getItem('superadmin-sidebar-collapsed') === 'true';
-                pageBody.classList.toggle('sidebar-collapsed', savedCollapsed);
+                pageBody.classList.remove('sidebar-collapsed');
             } else {
                 pageBody.classList.remove('sidebar-collapsed');
                 closeMobileSidebar();
@@ -309,6 +309,23 @@
             resizeHandle.addEventListener('pointerup', stopResize);
             resizeHandle.addEventListener('pointercancel', stopResize);
         });
+
+        (() => {
+            const input = document.querySelector('[data-date-filter]');
+            const placeholder = document.querySelector('[data-date-placeholder]');
+            if (!input || !placeholder) return;
+
+            const updateDatePlaceholder = () => {
+                const hasValue = input.value !== '';
+                input.classList.toggle('text-transparent', !hasValue);
+                input.classList.toggle('text-gray-700', hasValue);
+                placeholder.classList.toggle('hidden', hasValue);
+            };
+
+            input.addEventListener('input', updateDatePlaceholder);
+            input.addEventListener('change', updateDatePlaceholder);
+            updateDatePlaceholder();
+        })();
 
         function toggleSidebarMenu(submenuId, iconId) {
             const submenu = document.getElementById(submenuId);
@@ -424,7 +441,6 @@
             Swal.fire({ icon: 'error', title: @json(session('error')), confirmButtonColor: '#2563eb' });
         @endif
     </script>
-    <x-logout-confirmation />
 <style>
     .filter-dropdown-control {
         transition: border-color 180ms ease, box-shadow 180ms ease;

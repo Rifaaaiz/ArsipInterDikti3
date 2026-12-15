@@ -34,10 +34,7 @@
     <main id="superadmin-main" class="flex min-h-screen flex-1 flex-col">
         
         <!-- Header Atas -->
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f6] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f6] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-bold text-gray-900">{{ auth()->user()?->name ?? auth()->user()?->username ?? 'Super Admin' }}</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black"></i>
@@ -49,14 +46,17 @@
             
             <!-- Judul & Tombol Back Sesuai Screenshot -->
             <div class="flex items-center gap-4 mb-6">
-                <a href="{{ route('superadmin.dashboard') }}" class="text-black hover:text-blue-600 text-2xl transition font-bold">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="{{ route('superadmin.dashboard') }}" aria-label="Kembali ke Dashboard" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h2 class="text-2xl font-bold text-black tracking-tight">Peminjaman Aktif</h2>
             </div>
 
             @if (session('success'))
                 <div role="status" class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
             @endif
             @if ($errors->any())
                 <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -158,6 +158,7 @@
                     <thead class="border-b border-gray-200 bg-gray-50">
                         <tr>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                            <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                             <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -188,6 +189,7 @@
                             @endphp
                             <tr class="transition hover:bg-gray-50">
                                 <td class="px-5 py-4 font-semibold text-gray-700">{{ $namaArsip ?? '-' }}</td>
+                                <td class="px-5 py-4 text-gray-500">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>
                                 <td class="px-5 py-4 text-gray-500">{{ $jenisSurat ?? '-' }}</td>
                                 <td class="px-5 py-4 text-gray-500">{{ $sifatSurat ?? '-' }}</td>
                                 <td class="px-5 py-4 text-gray-500">{{ $peminjaman->user?->pokja?->name ?? '-' }}</td>
@@ -208,7 +210,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-6 py-12 text-center text-sm text-gray-500">
+                                <td colspan="10" class="px-6 py-12 text-center text-sm text-gray-500">
                                     {{ $search !== '' || collect($filters)->except('search')->filter()->isNotEmpty() ? 'Tidak ditemukan peminjaman aktif yang sesuai dengan filter.' : 'Belum ada peminjaman aktif.' }}
                                 </td>
                             </tr>
@@ -231,6 +233,7 @@
                         </div>
                         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div><dt class="text-xs font-semibold uppercase text-gray-500">Nama Arsip / Surat</dt><dd class="mt-1 text-sm font-medium text-gray-900">{{ $namaArsip ?: '-' }}</dd></div>
+                            <div><dt class="text-xs font-semibold uppercase text-gray-500">Nomor Dokumen</dt><dd class="mt-1 text-sm text-gray-800">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</dd></div>
                             <div><dt class="text-xs font-semibold uppercase text-gray-500">Jenis Surat</dt><dd class="mt-1 text-sm text-gray-800">{{ $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name ?? '-' }}</dd></div>
                             <div><dt class="text-xs font-semibold uppercase text-gray-500">Sifat Surat</dt><dd class="mt-1 text-sm text-gray-800">{{ $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name ?? '-' }}</dd></div>
                             <div><dt class="text-xs font-semibold uppercase text-gray-500">Kelompok Kerja</dt><dd class="mt-1 text-sm text-gray-800">{{ $peminjaman->user?->pokja?->name ?? '-' }}</dd></div>
@@ -242,7 +245,7 @@
                         </dl>
                         <div class="mt-6">
                             @if ($filePath)
-                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"><i class="fa-regular fa-eye" aria-hidden="true"></i>Lihat Dokumen</a>
+                                <a href="{{ route('superadmin.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"><i class="fa-regular fa-eye" aria-hidden="true"></i>Lihat Dokumen</a>
                             @else
                                 <span class="text-sm text-gray-500">File tidak tersedia.</span>
                             @endif
@@ -322,9 +325,8 @@
         };
 
         const setCollapsed = (collapsed) => {
-            pageBody.classList.toggle('sidebar-collapsed', collapsed);
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-            localStorage.setItem('superadmin-sidebar-collapsed', String(collapsed));
+            pageBody.classList.remove('sidebar-collapsed');
+            localStorage.setItem('superadmin-sidebar-collapsed', 'false');
         };
 
         if (desktopQuery.matches) {
@@ -332,23 +334,23 @@
             if (savedWidth >= 220 && savedWidth <= 380) {
                 document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
             }
-            setCollapsed(localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+            setCollapsed();
         }
 
         const closeMobileSidebar = () => {
             pageBody.classList.remove('sidebar-mobile-open');
             sidebarBackdrop.classList.add('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'false');
+            sidebarToggle?.setAttribute('aria-expanded', 'false');
         };
 
-        sidebarToggle.addEventListener('click', () => {
+        sidebarToggle?.addEventListener('click', () => {
             if (desktopQuery.matches) {
                 setCollapsed(!pageBody.classList.contains('sidebar-collapsed'));
                 return;
             }
             pageBody.classList.add('sidebar-mobile-open');
             sidebarBackdrop.classList.remove('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'true');
+            sidebarToggle?.setAttribute('aria-expanded', 'true');
         });
         sidebarBackdrop.addEventListener('click', closeMobileSidebar);
         window.addEventListener('resize', () => {
@@ -358,7 +360,7 @@
                 if (width >= 220 && width <= 380) {
                     document.documentElement.style.setProperty('--sidebar-width', `${width}px`);
                 }
-                pageBody.classList.toggle('sidebar-collapsed', localStorage.getItem('superadmin-sidebar-collapsed') === 'true');
+                pageBody.classList.remove('sidebar-collapsed');
             } else {
                 pageBody.classList.remove('sidebar-collapsed');
                 closeMobileSidebar();
@@ -509,7 +511,6 @@
             }
         }
     </script>
-    <x-logout-confirmation />
 <style>
     .filter-dropdown-control {
         transition: border-color 180ms ease, box-shadow 180ms ease;

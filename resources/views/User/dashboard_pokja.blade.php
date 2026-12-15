@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin Pokja - SIMARSIP</title>
+    <title>Dashboard User - SIMARSIP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -12,9 +12,7 @@
     <aside class="w-64 bg-[#0a1120] text-white min-h-screen flex flex-col justify-between fixed top-0 left-0">
         <div>
             <div class="flex items-center gap-3 px-6 py-6 mb-2">
-                <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                    <i class="fa-solid fa-book-open text-blue-600 text-sm"></i>
-                </div>
+                <img src="{{ asset('images/logo-wuri.webp') }}" alt="Logo SIMARSIP" class="h-10 w-10 rounded-lg object-contain">
                 <h1 class="text-xl font-bold tracking-wider text-gray-200">SIMARSIP</h1>
             </div>
 
@@ -48,7 +46,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -67,7 +65,10 @@
     <main class="flex-1 ml-64 flex flex-col min-h-screen">
 
         <div class="p-8">
-            <h2 class="text-2xl font-bold mb-6">Dashboard Admin Pokja</h2>
+            <header class="mb-5 flex justify-end">
+                <x-notification-bell />
+            </header>
+            <h2 class="text-2xl font-bold mb-6">Dashboard User</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <a href="/dashboard-pokja/history" class="block bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition group">
@@ -127,7 +128,7 @@
                                         'aktif' => 'bg-emerald-100 text-emerald-700',
                                         'diterima', 'disetujui' => 'bg-blue-100 text-blue-700',
                                         'selesai', 'dikembalikan' => 'bg-slate-100 text-slate-700',
-                                        'ditolak', 'dihapus' => 'bg-red-100 text-red-700',
+                                        'ditolak', 'dihapus' => 'bg-red-600 text-white',
                                         default => 'bg-amber-100 text-amber-700',
                                     };
                                 @endphp

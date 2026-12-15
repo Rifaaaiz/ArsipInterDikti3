@@ -32,10 +32,7 @@
 <body class="bg-[#f4f7f6] flex font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between bg-[#f4f7f6] px-5 py-6 sm:px-8">
-            <button id="sidebar-toggle" type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end bg-[#f4f7f6] px-5 py-6 sm:px-8">
             <div class="flex items-center gap-3">
                 <div class="relative" data-notifications>
                     <button type="button" data-notification-toggle aria-expanded="false" aria-controls="notification-dropdown" aria-label="Buka notifikasi" class="relative flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
@@ -67,16 +64,14 @@
                                 <p class="px-4 py-8 text-center text-sm text-gray-500">Tidak ada notifikasi baru.</p>
                             @endforelse
                         </div>
-                        @if ($pendingValidationCount > 0 || $suratMasukNotificationCount > 0)
-                            <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-3">
+                        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-3">
+                            <a href="{{ route('superadmin.notifications.index') }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Notifikasi</a>
+                            <div class="flex flex-wrap items-center gap-3">
                                 @if ($pendingValidationCount > 0)
                                     <a href="{{ route('superadmin.peminjaman.validasi') }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Peminjaman</a>
                                 @endif
-                                @if ($suratMasukIndexUrl)
-                                    <a href="{{ $suratMasukIndexUrl }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Surat Masuk</a>
-                                @endif
-                            </footer>
-                        @endif
+                            </div>
+                        </footer>
                     </section>
                 </div>
                 <span class="text-base font-bold text-gray-900">{{ $user?->name ?? $user?->username ?? 'Super Admin' }}</span>
@@ -88,6 +83,9 @@
             @if (session('success'))
                 <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
             @endif
+            @if (session('error'))
+                <div role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+            @endif
             @if ($errors->any())
                 <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</div>
             @endif
@@ -95,8 +93,8 @@
             <h2 class="text-3xl font-bold mb-6 text-black">Dashboard Super Admin</h2>
 
             <div class="grid grid-cols-1 gap-6 mb-10 md:grid-cols-4">
-                <a href="{{ route('superadmin.arsip.laporan', ['sumber' => 'kelompok_kerja']) }}" class="block rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:border-blue-500 hover:shadow-md">
-                    <p class="text-gray-400 text-sm font-bold mb-2">Total Arsip Pokja</p>
+                <a href="{{ route('superadmin.arsip.laporan') }}" class="block rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:border-blue-500 hover:shadow-md">
+                    <p class="text-gray-400 text-sm font-bold mb-2">Total Arsip</p>
                     <p class="text-4xl font-bold text-gray-800 mb-1">{{ $totalArsip }}</p>
                     <p class="text-xs text-gray-400 font-semibold">Dokumen</p>
                 </a>
@@ -117,13 +115,14 @@
                 </div>
             </div>
 
-            <h3 class="mb-4 text-2xl font-bold text-black">Arsip Terbaru Pokja</h3>
+            <h3 class="mb-4 text-2xl font-bold text-black">Arsip Terbaru</h3>
             <div class="mb-10 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-295 border-collapse text-left">
                         <thead class="border-b border-gray-200 bg-gray-50">
                             <tr>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -141,6 +140,7 @@
                                 @endphp
                                 <tr class="text-sm transition hover:bg-gray-50">
                                     <td class="px-5 py-4 font-semibold text-gray-700">{{ $arsip->nama_arsip }}</td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $arsip->nomor_dokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->kategori?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->sifatSurat?->name ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $arsip->pokja?->name ?? '-' }}</td>
@@ -153,19 +153,19 @@
                                     </td>
                                     <td class="px-5 py-4">
                                         @if ($arsip->file_path)
-                                            <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($arsip->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                            <a href="{{ route('superadmin.arsip.file.show', $arsip) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                         @else
                                             <span class="text-xs text-gray-400">File tidak tersedia</span>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="px-6 py-8 text-center text-sm text-gray-500">Belum ada arsip Pokja.</td></tr>
+                                <tr><td colspan="9" class="px-6 py-8 text-center text-sm text-gray-500">Belum ada arsip.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4 text-center"><a href="{{ route('superadmin.arsip.laporan', ['sumber' => 'kelompok_kerja']) }}" class="text-sm font-bold text-blue-600 hover:underline">Lihat Semua</a></div>
+                <div class="p-4 text-center"><a href="{{ route('superadmin.arsip.laporan') }}" class="text-sm font-bold text-blue-600 hover:underline">Lihat Semua</a></div>
             </div>
 
             <h3 class="mb-4 text-2xl font-bold text-black">Peminjaman Menunggu Validasi</h3>
@@ -175,6 +175,7 @@
                         <thead class="border-b border-gray-200 bg-gray-50">
                             <tr>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -190,12 +191,14 @@
                                 @php
                                     $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
                                     $namaArsip = $peminjaman->arsip?->nama_arsip ?? $peminjaman->nama_surat;
+                                    $nomorDokumen = $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen;
                                     $jenisSurat = $peminjaman->kategori?->name ?? $peminjaman->arsip?->kategori?->name;
                                     $sifatSurat = $peminjaman->sifatSurat?->name ?? $peminjaman->arsip?->sifatSurat?->name;
                                     $kodeKlasifikasi = $peminjaman->klasifikasiArsip?->kode ?? $peminjaman->arsip?->klasifikasiArsip?->kode;
                                 @endphp
                                 <tr class="text-sm transition hover:bg-gray-50">
                                     <td class="px-5 py-4 font-semibold text-gray-700">{{ $namaArsip ?? '-' }}</td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $nomorDokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $jenisSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $sifatSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $peminjaman->user?->pokja?->name ?? '-' }}</td>
@@ -210,7 +213,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-2">
                                             @if ($filePath)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                                <a href="{{ route('superadmin.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                             @else
                                                 <span class="text-xs text-gray-400">File tidak tersedia</span>
                                             @endif
@@ -228,7 +231,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada peminjaman yang menunggu validasi.</td></tr>
+                                <tr><td colspan="10" class="px-6 py-8 text-center text-sm text-gray-500">Tidak ada peminjaman yang menunggu validasi.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -254,21 +257,19 @@
         };
 
         const setCollapsed = (collapsed) => {
-            pageBody.classList.toggle('sidebar-collapsed', collapsed);
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-            localStorage.setItem('superadmin-sidebar-collapsed', String(collapsed));
+            pageBody.classList.remove('sidebar-collapsed');
+            localStorage.setItem('superadmin-sidebar-collapsed', 'false');
         };
 
         if (desktopQuery.matches) {
             const savedWidth = Number(localStorage.getItem('superadmin-sidebar-width'));
-            const savedCollapsed = localStorage.getItem('superadmin-sidebar-collapsed') === 'true';
             if (savedWidth >= 220 && savedWidth <= 380) {
                 document.documentElement.style.setProperty('--sidebar-width', `${savedWidth}px`);
             }
-            setCollapsed(savedCollapsed);
+            setCollapsed();
         }
 
-        sidebarToggle.addEventListener('click', () => {
+        sidebarToggle?.addEventListener('click', () => {
             if (desktopQuery.matches) {
                 setCollapsed(!pageBody.classList.contains('sidebar-collapsed'));
                 return;
@@ -276,20 +277,19 @@
 
             pageBody.classList.add('sidebar-mobile-open');
             sidebarBackdrop.classList.remove('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'true');
+            sidebarToggle?.setAttribute('aria-expanded', 'true');
         });
 
         const closeMobileSidebar = () => {
             pageBody.classList.remove('sidebar-mobile-open');
             sidebarBackdrop.classList.add('hidden');
-            sidebarToggle.setAttribute('aria-expanded', 'false');
+            sidebarToggle?.setAttribute('aria-expanded', 'false');
         };
         sidebarBackdrop.addEventListener('click', closeMobileSidebar);
         window.addEventListener('resize', () => {
             if (desktopQuery.matches) {
                 closeMobileSidebar();
-                const savedCollapsed = localStorage.getItem('superadmin-sidebar-collapsed') === 'true';
-                pageBody.classList.toggle('sidebar-collapsed', savedCollapsed);
+                pageBody.classList.remove('sidebar-collapsed');
             } else {
                 pageBody.classList.remove('sidebar-collapsed');
                 closeMobileSidebar();
@@ -385,6 +385,5 @@
             Swal.fire({ icon: 'success', title: @json(session('success')), confirmButtonColor: '#2563eb' });
         @endif
     </script>
-    <x-logout-confirmation />
 </body>
 </html>

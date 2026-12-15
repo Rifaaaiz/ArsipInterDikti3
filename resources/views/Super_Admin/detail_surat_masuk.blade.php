@@ -37,7 +37,9 @@
     <main id="superadmin-main" class="flex min-h-screen min-w-0 flex-1 flex-col">
         <header class="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#f4f7f6] px-5 py-5 sm:px-8">
             <div class="flex min-w-0 items-center gap-3">
-                <button type="button" data-sidebar-toggle aria-label="Buka navigasi" aria-expanded="false" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm md:hidden"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <a href="{{ route('superadmin.surat-masuk', $pokja->slug) }}" aria-label="Kembali ke Surat Masuk" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
+                </a>
                 <h1 class="truncate text-xl font-bold text-gray-900 sm:text-2xl">Detail Surat Masuk</h1>
             </div>
             <div class="flex shrink-0 items-center gap-3"><span class="text-sm font-bold text-gray-900">{{ $user?->name ?? 'Super Admin' }}</span><i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i></div>
@@ -48,7 +50,7 @@
                 <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     <div><dt class="text-sm font-medium text-gray-500">Kelompok Kerja</dt><dd class="mt-1 text-sm text-gray-800">{{ $pokja->name }}</dd></div>
                     <div><dt class="text-sm font-medium text-gray-500">Nama Pengaju</dt><dd class="mt-1 text-sm text-gray-800">{{ $isPeminjaman ? $peminjaman->user?->name : $arsip->uploader?->name ?? '-' }}</dd></div>
-                    <div><dt class="text-sm font-medium text-gray-500">Nomor Dokumen</dt><dd class="mt-1 text-sm text-gray-800">{{ $isPeminjaman ? ($peminjaman->arsip?->nomor_dokumen ?? '-') : ($arsip->nomor_dokumen ?? '-') }}</dd></div>
+                    <div><dt class="text-sm font-medium text-gray-500">Nomor Dokumen</dt><dd class="mt-1 text-sm text-gray-800">{{ $isPeminjaman ? ($peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-') : ($arsip->nomor_dokumen ?? '-') }}</dd></div>
                     <div><dt class="text-sm font-medium text-gray-500">Jenis Surat</dt><dd class="mt-1 text-sm text-gray-800">{{ $kategoriSurat ?? '-' }}</dd></div>
                     <div><dt class="text-sm font-medium text-gray-500">Sifat Surat</dt><dd class="mt-1 text-sm text-gray-800">{{ $sifatSurat ?? '-' }}</dd></div>
                     <div><dt class="text-sm font-medium text-gray-500">Kode Klasifikasi</dt><dd class="mt-1 text-sm text-gray-800">{{ $klasifikasi ?? '-' }}</dd></div>
@@ -89,7 +91,6 @@
                         <span class="inline-flex items-center rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-500">Lampiran tidak tersedia</span>
                     @endif
                     <a href="{{ $isPeminjaman ? route('superadmin.surat-masuk.peminjaman.balas', [$pokja->slug, $peminjaman]) : route('superadmin.surat-masuk.balas', [$pokja->slug, $arsip]) }}" class="inline-flex items-center rounded-lg border border-blue-300 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100">Balas</a>
-                    <a href="{{ route('superadmin.surat-masuk', $pokja->slug) }}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Kembali</a>
                 </div>
             </article>
         </section>

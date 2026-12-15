@@ -26,7 +26,7 @@ class AuthController extends Controller
 
             return match ($role) {
                 'ketua_pokja' => redirect()->intended(route('ketua.dashboard')),
-                'admin_pokja' => redirect()->intended('/dashboard-pokja'),
+                'user' => redirect()->intended('/dashboard-pokja'),
                 'admin_tu' => redirect()->intended(route('admin-tu.dashboard')),
                 'superadmin' => redirect()->intended(route('superadmin.dashboard')),
                 default => abort(403),

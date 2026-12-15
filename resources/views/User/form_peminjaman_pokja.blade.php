@@ -57,7 +57,7 @@
                     <i class="fa-regular fa-clock"></i> History
                 </a>
                 <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
-                    <i class="fa-solid fa-box-archive"></i> Seluruh Arsip
+                    <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-file-lines"></i> Panduan Penggunaan
@@ -77,8 +77,8 @@
 
         <div class="box-border w-full min-w-0 max-w-none p-5 sm:p-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="{{ route($isKetuaPokja ? 'ketua.ajukan' : 'peminjaman.ajukan') }}" aria-label="Kembali ke pengajuan" title="Kembali ke pengajuan" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-black transition hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600">
-                    <i class="fa-solid fa-chevron-left"></i>
+                <a href="{{ route($isKetuaPokja ? 'ketua.ajukan' : 'peminjaman.ajukan') }}" aria-label="Kembali ke pengajuan" title="Kembali ke pengajuan" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                    <x-back-icon />
                 </a>
                 <h2 class="text-4xl font-bold text-black">Ajukan Peminjaman</h2>
             </div>
@@ -108,6 +108,21 @@
                         class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     >
                     @error('nama_surat')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="mb-6">
+                    <label for="nomor_dokumen" class="block text-sm font-bold text-black mb-2">Nomor Dokumen</label>
+                    <input
+                        type="text"
+                        id="nomor_dokumen"
+                        name="nomor_dokumen"
+                        value="{{ old('nomor_dokumen') }}"
+                        placeholder="Masukkan nomor dokumen"
+                        class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                    >
+                    @error('nomor_dokumen')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>

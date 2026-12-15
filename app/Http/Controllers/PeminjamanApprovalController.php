@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Peminjaman;
-use App\Models\PeminjamanValidation;
+use App\Http\Requests\PeminjamanDecisionRequest;
 use App\Models\Arsip;
-use App\Models\Pokja;
 use App\Models\KategoriArsip;
 use App\Models\KlasifikasiArsip;
+use App\Models\Peminjaman;
+use App\Models\PeminjamanValidation;
+use App\Models\Pokja;
 use App\Models\SifatSurat;
+use App\Services\PeminjamanDecisionService;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class PeminjamanApprovalController extends Controller
 {
@@ -80,6 +84,7 @@ class PeminjamanApprovalController extends Controller
             if (! $klasifikasi || $klasifikasi->masa_aktif_tahun === null) {
                 $arsip->setAttribute('retensi_status', null);
                 $arsip->setAttribute('retensi_keterangan', $klasifikasi?->keterangan);
+
                 return;
             }
 
@@ -122,19 +127,38 @@ class PeminjamanApprovalController extends Controller
         ], 'klasifikasis' => $klasifikasis]);
     }
 
+    public function showTuArchiveFile(Arsip $arsip)
+    {
+        abort_unless($arsip->status !== 'dihapus', 404);
+        abort_unless($arsip->file_path && Storage::disk('public')->exists($arsip->file_path), 404);
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return $disk->response(
+            $arsip->file_path,
+            basename($arsip->file_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
+    }
+
     public function tuDashboard()
     {
         $menungguValidasi = Peminjaman::with([
-                'user.role',
-                'user.pokja',
-                'kategori',
-                'sifatSurat',
-                'klasifikasiArsip',
-                'arsip.kategori',
-                'arsip.sifatSurat',
-                'arsip.klasifikasiArsip',
-                'arsip.pokja',
-            ])
+            'user.role',
+            'user.pokja',
+            'kategori',
+            'sifatSurat',
+            'klasifikasiArsip',
+            'arsip.kategori',
+            'arsip.sifatSurat',
+            'arsip.klasifikasiArsip',
+            'arsip.pokja',
+        ])
             ->readyForFinalValidation()
             ->latest('created_at')
             ->limit(5)
@@ -189,7 +213,7 @@ class PeminjamanApprovalController extends Controller
         $storedPath = null;
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($file, $validatedData, &$storedPath) {
+            DB::transaction(function () use ($file, $validatedData, &$storedPath) {
                 $storedPath = $file->store('arsip', 'public');
 
                 Arsip::create([
@@ -208,8 +232,8 @@ class PeminjamanApprovalController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            if ($storedPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($storedPath)) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
+                Storage::disk('public')->delete($storedPath);
             }
 
             throw $e;
@@ -223,15 +247,15 @@ class PeminjamanApprovalController extends Controller
         $user = Auth::user();
 
         $pengajuan = Peminjaman::with([
-                'user',
-                'kategori',
-                'sifatSurat',
-                'klasifikasiArsip',
-                'arsip.kategori',
-                'arsip.pokja',
-                'arsip.sifatSurat',
-                'arsip.klasifikasiArsip',
-            ])
+            'user',
+            'kategori',
+            'sifatSurat',
+            'klasifikasiArsip',
+            'arsip.kategori',
+            'arsip.pokja',
+            'arsip.sifatSurat',
+            'arsip.klasifikasiArsip',
+        ])
             ->needsKetuaValidation()
             ->whereHas('user', function ($query) use ($user) {
                 $query->where('pokja_id', $user->pokja_id);
@@ -285,7 +309,7 @@ class PeminjamanApprovalController extends Controller
         return back()->with('success', 'Berhasil menerima semua usulan surat!');
     }
 
-    public function ketuaDecision(Request $request, Peminjaman $peminjaman)
+    public function ketuaDecision(PeminjamanDecisionRequest $request, Peminjaman $peminjaman, PeminjamanDecisionService $decisionService)
     {
         $user = Auth::user();
 
@@ -301,37 +325,13 @@ class PeminjamanApprovalController extends Controller
             'Pengajuan ini tidak sedang menunggu validasi Ketua Pokja.'
         );
 
-        $validated = $request->validate([
-            'decision' => ['required', 'in:approve,reject'],
-            'alasan' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $isApprove = $validated['decision'] === 'approve';
-
-        DB::transaction(function () use ($peminjaman, $user, $isApprove, $validated): void {
-            $lockedPeminjaman = Peminjaman::query()
-                ->whereKey($peminjaman->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            abort_unless(
-                Peminjaman::needsKetuaValidation()->whereKey($lockedPeminjaman->id)->exists(),
-                409,
-                'Peminjaman sudah diproses sebelumnya.'
-            );
-
-            PeminjamanValidation::create([
-                'peminjaman_id' => $lockedPeminjaman->id,
-                'validator_id' => $user->id,
-                'status' => $isApprove ? 'disetujui' : 'ditolak',
-                'alasan_penolakan' => $isApprove ? null : ($validated['alasan'] ?? null),
-                'validated_at' => now(),
-            ]);
-
-            if (! $isApprove) {
-                $lockedPeminjaman->update(['status' => 'ditolak']);
-            }
-        });
+        $isApprove = $request->isApproved();
+        $decisionService->decideAsKetua(
+            $peminjaman,
+            $user,
+            $isApprove,
+            $request->rejectionReason()
+        );
 
         return back()->with(
             'success',
@@ -346,6 +346,7 @@ class PeminjamanApprovalController extends Controller
         $user = Auth::user();
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
+            'nomor_dokumen' => ['nullable', 'string', 'max:255'],
             'peminjaman_id' => ['nullable', 'integer', 'exists:peminjamans,id'],
             'kategori_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
             'sifat_surat_id' => ['nullable', 'integer', 'exists:sifat_surats,id'],
@@ -354,6 +355,10 @@ class PeminjamanApprovalController extends Controller
             'klasifikasi_arsip_id' => ['nullable', 'integer', 'exists:klasifikasi_arsips,id'],
         ]);
         $search = $this->normalizeSearch($filters['search'] ?? null);
+        $nomorDokumen = $this->normalizeSearch($filters['nomor_dokumen'] ?? null);
+        $nomorDokumenPattern = $nomorDokumen !== ''
+            ? $this->searchLikePattern(mb_strtolower($nomorDokumen))
+            : null;
         $peminjamanId = $filters['peminjaman_id'] ?? null;
         $searchPatterns = array_map(fn ($token) => $this->searchLikePattern($token), $this->searchTokens($search));
         $kategoriId = $filters['kategori_id'] ?? null;
@@ -363,18 +368,24 @@ class PeminjamanApprovalController extends Controller
         $klasifikasiId = $filters['klasifikasi_arsip_id'] ?? null;
 
         $pengajuan = Peminjaman::with([
-                'user.role',
-                'user.pokja',
-                'kategori',
-                'sifatSurat',
-                'klasifikasiArsip',
-                'arsip.kategori',
-                'arsip.pokja',
-                'arsip.sifatSurat',
-                'arsip.klasifikasiArsip',
-            ])
+            'user.role',
+            'user.pokja',
+            'kategori',
+            'sifatSurat',
+            'klasifikasiArsip',
+            'arsip.kategori',
+            'arsip.pokja',
+            'arsip.sifatSurat',
+            'arsip.klasifikasiArsip',
+        ])
             ->readyForFinalValidation()
             ->when($peminjamanId, fn ($query) => $query->whereKey($peminjamanId))
+            ->when($nomorDokumenPattern !== null, function ($query) use ($nomorDokumenPattern) {
+                $query->where(function ($numberQuery) use ($nomorDokumenPattern) {
+                    $numberQuery->whereRaw('LOWER(peminjamans.nomor_dokumen) LIKE ?', [$nomorDokumenPattern])
+                        ->orWhereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereRaw('LOWER(nomor_dokumen) LIKE ?', [$nomorDokumenPattern]));
+                });
+            })
             ->when($searchPatterns !== [], function ($query) use ($searchPatterns) {
                 foreach ($searchPatterns as $pattern) {
                     $query->where(function ($searchQuery) use ($pattern) {
@@ -449,6 +460,7 @@ class PeminjamanApprovalController extends Controller
             'pokjaId' => $pokjaId,
             'user' => $user,
             'search' => $search,
+            'nomorDokumen' => $nomorDokumen,
             'sifatSurats' => SifatSurat::orderBy('name')->get(),
             'klasifikasis' => KlasifikasiArsip::orderedForSelection()->get(),
             'sifatSuratId' => $sifatSuratId,
@@ -457,7 +469,7 @@ class PeminjamanApprovalController extends Controller
         ]);
     }
 
-    public function tuDecision(Request $request, Peminjaman $peminjaman)
+    public function tuDecision(PeminjamanDecisionRequest $request, Peminjaman $peminjaman, PeminjamanDecisionService $decisionService)
     {
         $user = Auth::user();
 
@@ -466,45 +478,51 @@ class PeminjamanApprovalController extends Controller
             403,
             'Hanya Admin TU atau Superadmin yang dapat memberikan keputusan akhir.'
         );
-        $validated = $request->validate([
-            'decision' => ['required', 'in:approve,reject'],
-            'alasan' => ['nullable', 'string', 'max:500'],
-        ]);
+        $isApprove = $request->isApproved();
+        $decided = $decisionService->decideAsFinal(
+            $peminjaman,
+            $user,
+            $isApprove,
+            $request->rejectionReason()
+        );
 
-        $isApprove = $validated['decision'] === 'approve';
-
-        DB::transaction(function () use ($peminjaman, $user, $isApprove) {
-            $lockedPeminjaman = Peminjaman::query()
-                ->whereKey($peminjaman->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            abort_unless(
-                $lockedPeminjaman->status === 'menunggu_validasi',
-                409,
-                'Peminjaman sudah diproses sebelumnya.'
-            );
-            abort_unless(
-                Peminjaman::readyForFinalValidation()->whereKey($lockedPeminjaman->id)->exists(),
-                403
-            );
-
-            PeminjamanValidation::create([
-                'peminjaman_id' => $lockedPeminjaman->id,
-                'validator_id' => $user->id,
-                'status' => $isApprove ? 'disetujui' : 'ditolak',
-                'alasan_penolakan' => $isApprove ? null : ($validated['alasan'] ?? null),
-                'validated_at' => now(),
-            ]);
-
-            $lockedPeminjaman->update([
-                'status' => $isApprove ? 'disetujui' : 'ditolak',
-            ]);
-        });
+        if (! $decided) {
+            return back()->with('error', 'Usulan peminjaman sudah diproses sebelumnya.');
+        }
 
         return back()->with(
             'success',
             $isApprove ? 'Usulan peminjaman berhasil diterima.' : 'Usulan peminjaman berhasil ditolak.'
+        );
+    }
+
+    public function showSubmissionFile(Peminjaman $peminjaman)
+    {
+        $user = Auth::user();
+        $role = $user?->role?->slug;
+        $belongsToPokja = $user?->pokja_id
+            && $peminjaman->user()->where('pokja_id', $user->pokja_id)->exists();
+
+        abort_unless(
+            in_array($role, ['admin_tu', 'superadmin'], true)
+            || (in_array($role, ['user', 'ketua_pokja'], true) && $belongsToPokja),
+            404
+        );
+
+        $peminjaman->loadMissing('arsip');
+        $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+        abort_unless($filePath && $disk->exists($filePath), 404);
+
+        return $disk->response(
+            $filePath,
+            basename($filePath),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
         );
     }
 }

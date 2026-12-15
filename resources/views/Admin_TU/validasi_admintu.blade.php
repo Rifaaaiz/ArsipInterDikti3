@@ -154,10 +154,11 @@
 
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[1000px] border-collapse text-left">
+                    <table class="w-full min-w-[1100px] border-collapse text-left">
                         <thead class="border-b border-gray-200 bg-gray-50">
                             <tr>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-5 py-4 text-sm font-bold text-gray-700">Nomor Dokumen</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Jenis Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Sifat Surat</th>
                                 <th class="px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
@@ -180,6 +181,7 @@
                                 @endphp
                                 <tr class="transition hover:bg-gray-50">
                                     <td class="px-5 py-4 font-semibold text-gray-700">{{ $namaArsip }}</td>
+                                    <td class="px-5 py-4 text-gray-500">{{ $item->nomor_dokumen ?: $item->arsip?->nomor_dokumen ?: '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $jenisSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $sifatSurat ?? '-' }}</td>
                                     <td class="px-5 py-4 text-gray-500">{{ $kelompokKerja ?? '-' }}</td>
@@ -192,7 +194,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-2">
                                             @if ($filePath)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($filePath) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                                <a href="{{ route('admin-tu.peminjaman.file', $item) }}" target="_blank" rel="noopener noreferrer" class="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                             @else
                                                 <span class="text-xs text-gray-400">File tidak tersedia</span>
                                             @endif
@@ -210,7 +212,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang menunggu validasi.</td></tr>
+                                <tr><td colspan="10" class="px-6 py-10 text-center text-sm text-gray-500">Belum ada usulan yang menunggu validasi.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

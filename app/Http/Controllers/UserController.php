@@ -13,8 +13,10 @@ use App\Models\Peminjaman;
 use App\Models\KategoriArsip;
 use App\Models\KlasifikasiArsip;
 use App\Models\SifatSurat;
+use App\Models\SuratMasukBalasan;
+use App\Models\User;
 
-class AdminPokjaController extends Controller
+class UserController extends Controller
 {
     public function dashboard()
     {
@@ -47,7 +49,7 @@ class AdminPokjaController extends Controller
             ->take(5)
             ->get();
 
-        return view('Admin_Pokja.dashboard_pokja', compact(
+        return view('User.dashboard_pokja', compact(
             'totalArsip',
             'peminjamanAktif',
             'uploadArsip',
@@ -69,7 +71,7 @@ class AdminPokjaController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('Admin_Pokja.upload_arsip_pokja', compact('arsips'));
+        return view('User.upload_arsip_pokja', compact('arsips'));
     }
 
     public function seluruhArsip(Request $request)
@@ -121,7 +123,7 @@ class AdminPokjaController extends Controller
 
         $view = Auth::user()->role?->slug === 'ketua_pokja'
             ? 'Ketua_Pokja.seluruh_arsip_ketuapokja'
-            : 'Admin_Pokja.seluruh_arsip_pokja';
+            : 'User.seluruh_arsip_pokja';
 
         return view($view, [
             'arsips' => $arsips,
@@ -263,7 +265,7 @@ class AdminPokjaController extends Controller
             ->where(function ($query) use ($today) {
                 $query->whereIn('peminjamans.status', ['ditolak', 'selesai', 'dikembalikan'])
                     ->orWhere(function ($expiredQuery) use ($today) {
-                        $expiredQuery->whereIn('peminjamans.status', ['aktif', 'disetujui'])
+                        $expiredQuery->where('peminjamans.status', 'aktif')
                             ->whereDate('peminjamans.tanggal_selesai', '<', $today);
                     });
             })
@@ -285,7 +287,12 @@ class AdminPokjaController extends Controller
                     });
                 }
             })
-            ->when($nomorDokumenPattern !== null, fn ($query) => $query->whereRaw('LOWER(arsip_peminjaman.nomor_dokumen) LIKE ?', [$nomorDokumenPattern]))
+            ->when($nomorDokumenPattern !== null, function ($query) use ($nomorDokumenPattern) {
+                $query->where(function ($numberQuery) use ($nomorDokumenPattern) {
+                    $numberQuery->whereRaw('LOWER(peminjamans.nomor_dokumen) LIKE ?', [$nomorDokumenPattern])
+                        ->orWhereRaw('LOWER(arsip_peminjaman.nomor_dokumen) LIKE ?', [$nomorDokumenPattern]);
+                });
+            })
             ->when($filters['jenis_surat_id'] ?? null, function ($query, $id) {
                 $query->where(function ($subQuery) use ($id) {
                     $subQuery->where('peminjamans.kategori_id', $id)
@@ -309,12 +316,12 @@ class AdminPokjaController extends Controller
                 DB::raw("'peminjaman' as jenis"),
                 'peminjamans.id',
                 DB::raw('COALESCE(arsip_peminjaman.nama_arsip, peminjamans.nama_surat) as nama'),
-                'arsip_peminjaman.nomor_dokumen',
+                DB::raw('COALESCE(peminjamans.nomor_dokumen, arsip_peminjaman.nomor_dokumen) as nomor_dokumen'),
                 DB::raw('COALESCE(jenis_peminjaman.name, jenis_arsip_peminjaman.name) as jenis_surat'),
                 DB::raw('COALESCE(sifat_peminjaman.name, sifat_arsip_peminjaman.name) as sifat_surat'),
                 DB::raw('COALESCE(klasifikasi_peminjaman.kode, klasifikasi_arsip_peminjaman.kode) as kode_klasifikasi'),
                 'peminjamans.updated_at as tanggal_upload',
-                DB::raw("CASE WHEN peminjamans.status IN ('aktif', 'disetujui') AND peminjamans.tanggal_selesai < '{$today}' THEN 'selesai' ELSE peminjamans.status END as status"),
+                DB::raw("CASE WHEN peminjamans.status = 'aktif' AND peminjamans.tanggal_selesai < '{$today}' THEN 'selesai' ELSE peminjamans.status END as status"),
                 DB::raw('COALESCE(arsip_peminjaman.file_path, peminjamans.file_pengajuan) as file_path'),
             ]);
 
@@ -335,7 +342,7 @@ class AdminPokjaController extends Controller
         $sifatSurats = SifatSurat::orderBy('name')->get();
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
 
-        return view('Admin_Pokja.history_pokja', compact(
+        return view('User.history_pokja', compact(
             'history',
             'filter',
             'filters',
@@ -348,7 +355,7 @@ class AdminPokjaController extends Controller
 
     public function profil()
     {
-        return view('Admin_Pokja.profile_pokja');
+        return view('User.profile_pokja');
     }
 
     public function formUpload()
@@ -360,7 +367,7 @@ class AdminPokjaController extends Controller
 
         $view = $user && $user->role && $user->role->slug === 'ketua_pokja'
             ? 'Ketua_Pokja.form_upload_ketuapokja'
-            : 'Admin_Pokja.form_upload_pokja';
+            : 'User.form_upload_pokja';
 
         return view($view, [
             'jenisSurats' => $jenisSurats,
@@ -567,7 +574,7 @@ class AdminPokjaController extends Controller
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
 
         return view(
-            'Admin_Pokja.riwayat_peminjaman_terakhir_pokja',
+            'User.riwayat_peminjaman_terakhir_pokja',
             [
                 'riwayatPeminjaman' => $riwayatPeminjaman,
                 'kategoris' => $jenisSurats,
@@ -628,7 +635,7 @@ class AdminPokjaController extends Controller
             ->withQueryString();
 
         return view(
-            'Admin_Pokja.riwayat_arsip_terakhir_pokja',
+            'User.riwayat_arsip_terakhir_pokja',
             [
                 'riwayatArsip' => $riwayatArsip,
                 'jenisSurats' => KategoriArsip::orderBy('name')->get(),
@@ -663,13 +670,17 @@ class AdminPokjaController extends Controller
             'arsip.kategori',
             'arsip.sifatSurat',
             'arsip.klasifikasiArsip',
+            'balasans.user.role',
         ])
             ->whereHas('user', function ($query) use ($user) {
                 $query->where('pokja_id', $user->pokja_id);
             })
-            ->where(function ($query) {
-                $query->activeNow()
-                    ->orWhere('status', 'menunggu_validasi');
+            ->where(function ($statusQuery) {
+                $statusQuery->whereIn('status', ['menunggu_validasi', 'disetujui'])
+                    ->orWhere(function ($activeQuery) {
+                        $activeQuery->where('status', 'aktif')
+                            ->whereDate('tanggal_selesai', '>=', now()->toDateString());
+                    });
             });
 
         if (! $user || ! $user->pokja_id) {
@@ -686,7 +697,10 @@ class AdminPokjaController extends Controller
             })
             ->when($nomorDokumen !== '', function ($query) use ($nomorDokumen) {
                 $pattern = $this->searchLikePattern(mb_strtolower($nomorDokumen));
-                $query->whereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereRaw('LOWER(nomor_dokumen) LIKE ?', [$pattern]));
+                $query->where(function ($numberQuery) use ($pattern) {
+                    $numberQuery->whereRaw('LOWER(peminjamans.nomor_dokumen) LIKE ?', [$pattern])
+                        ->orWhereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereRaw('LOWER(nomor_dokumen) LIKE ?', [$pattern]));
+                });
             })
             ->when($filters['jenis_surat_id'] ?? null, function ($query, $id) {
                 $query->where(function ($sub) use ($id) {
@@ -718,18 +732,13 @@ class AdminPokjaController extends Controller
             ->latest('tanggal_mulai')
             ->paginate(10)
             ->withQueryString();
-        $peminjamans->getCollection()->each(function (Peminjaman $peminjaman) use ($user): void {
-            if ((int) $peminjaman->user_id === (int) $user->id) {
-                $peminjaman->load('balasans.user');
-            }
-        });
 
         $jenisSurats = KategoriArsip::orderBy('name')->get();
         $kategoris = $jenisSurats;
         $sifatSurats = SifatSurat::orderBy('id')->get();
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
 
-        return view('Admin_Pokja.peminjaman_aktif_pokja', compact(
+        return view('User.peminjaman_aktif_pokja', compact(
             'peminjamans',
             'filters',
             'jenisSurats',
@@ -757,46 +766,47 @@ class AdminPokjaController extends Controller
             'arsip.kategori',
             'arsip.sifatSurat',
             'arsip.klasifikasiArsip',
+            'balasans.user.role',
         ]);
 
-        return view('Admin_Pokja.detail_peminjaman_pokja', [
+        return view('User.detail_peminjaman_pokja', [
             'peminjaman' => $peminjaman,
             'user' => $user,
         ]);
     }
 
-    public function showPeminjamanReplyFile(Peminjaman $peminjaman)
+    public function showPeminjamanReplyFile(Peminjaman $peminjaman, SuratMasukBalasan $balasan)
     {
         $user = Auth::user();
         abort_unless(
-            $user
-                && $user->pokja_id
-                && (int) $peminjaman->user_id === (int) $user->id
+            $user?->pokja_id
                 && $peminjaman->user()->where('pokja_id', $user->pokja_id)->exists(),
             404
         );
 
         $balasan = $peminjaman->balasans()
+            ->whereKey($balasan->getKey())
             ->whereNotNull('attachment_path')
-            ->latest('created_at')
-            ->first();
+            ->whereHas('user.role', fn ($query) => $query->whereIn('slug', ['user', 'superadmin']))
+            ->with('user.role')
+            ->firstOrFail();
+
         abort_unless(
-            $balasan?->attachment_path
+            $balasan->user?->role?->slug === 'superadmin'
+                || (
+                    $balasan->user?->role?->slug === 'user'
+                    && (int) $balasan->user?->pokja_id === (int) $user->pokja_id
+                ),
+            404
+        );
+
+        abort_unless(
+            $balasan->attachment_path
                 && Storage::disk('public')->exists($balasan->attachment_path),
             404
         );
 
         return response()->file(Storage::disk('public')->path($balasan->attachment_path));
-    }
-
-    public function suratMasuk()
-    {
-        return redirect()->route('pokja.peminjaman.aktif');
-    }
-
-    public function suratKeluar()
-    {
-        return redirect()->route('pokja.peminjaman.aktif');
     }
 
     public function ajukan()
@@ -808,6 +818,7 @@ class AdminPokjaController extends Controller
                 'arsip.kategori',
                 'arsip.sifatSurat',
                 'arsip.klasifikasiArsip',
+                'validations.validator.role',
             ])
             ->where('user_id', Auth::id())
             ->whereHas('user', fn ($query) => $query->where('pokja_id', $user?->pokja_id))
@@ -815,7 +826,7 @@ class AdminPokjaController extends Controller
             ->paginate(10);
 
         return view(
-            'Admin_Pokja.ajukan_peminjaman',
+            'User.ajukan_peminjaman',
             compact('dataPeminjaman')
         );
     }
@@ -834,7 +845,7 @@ class AdminPokjaController extends Controller
         $sifatSurats = SifatSurat::orderBy('name')->get();
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
 
-        return view('Admin_Pokja.form_peminjaman_pokja', compact(
+        return view('User.form_peminjaman_pokja', compact(
             'arsips',
             'kategoris',
             'sifatSurats',
@@ -857,6 +868,7 @@ class AdminPokjaController extends Controller
                     ->whereNull('deleted_at'),
             ],
             'nama_surat' => 'required|string|max:255',
+            'nomor_dokumen' => ['nullable', 'string', 'max:255'],
             'kategori_id' => 'required|exists:jenis_surats,id',
             'sifat_surat_id' => 'nullable|exists:sifat_surats,id',
             'klasifikasi_arsip_id' => 'nullable|exists:klasifikasi_arsips,id',
@@ -865,6 +877,8 @@ class AdminPokjaController extends Controller
             'keterangan' => 'required|string',
             'file_pengajuan' => ['nullable', 'file', 'mimes:pdf,doc,docx,zip,rar', 'max:5120'],
         ], [
+            'nomor_dokumen.string' => 'Nomor dokumen harus berupa teks.',
+            'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
             'file_pengajuan.max' => 'Ukuran file maksimal 5 MB.',
         ]);
 
@@ -886,6 +900,7 @@ class AdminPokjaController extends Controller
                 Peminjaman::create([
                     'arsip_id' => $validatedData['arsip_id'] ?? null,
                     'nama_surat' => $validatedData['nama_surat'],
+                    'nomor_dokumen' => $validatedData['nomor_dokumen'] ?? null,
                     'kategori_id' => $validatedData['kategori_id'],
                     'sifat_surat_id' => $validatedData['sifat_surat_id'] ?? null,
                     'klasifikasi_arsip_id' => $validatedData['klasifikasi_arsip_id'] ?? null,

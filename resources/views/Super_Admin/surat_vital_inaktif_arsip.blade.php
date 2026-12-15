@@ -26,16 +26,14 @@
             .sidebar-mobile-open #superadmin-sidebar { transform: translateX(0); }
             .sidebar-collapsed { --sidebar-width: 0px; }
             #sidebar-resize-handle { display: none; }
+            #sidebar-resize-height { display: none; }
         }
     </style>
 </head>
 <body class="flex min-h-screen bg-[#f4f7f9] font-sans text-gray-800">
     @include('Super_Admin.partials.sidebar_superadmin')
     <main id="superadmin-main" class="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#f4f7f9] px-5 py-5 sm:px-8">
-            <button id="sidebar-toggle" data-sidebar-toggle type="button" aria-label="Ciutkan atau buka sidebar" aria-expanded="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:border-blue-500 hover:text-blue-600">
-                <i class="fa-solid fa-bars" aria-hidden="true"></i>
-            </button>
+        <header class="sticky top-0 z-10 flex items-center justify-end gap-4 bg-[#f4f7f9] px-5 py-5 sm:px-8">
             <div class="flex items-center gap-3">
                 <span class="text-sm font-bold text-gray-900">{{ $user?->name ?? 'Super Admin' }}</span>
                 <i class="fa-solid fa-circle-user text-2xl text-black" aria-hidden="true"></i>
@@ -51,13 +49,8 @@
             @endif
 
             <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('superadmin.dashboard') }}" aria-label="Kembali ke Dashboard" class="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:border-blue-500 hover:text-blue-600">
-                        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-                    </a>
-                    <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Surat Vital Inaktif</h1>
-                </div>
-                <a href="{{ route('superadmin.arsip.penghapusan') }}" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700">
+                <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Surat Vital Inaktif</h1>
+                <a href="#daftar-arsip-vital-inaktif" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i> Hapus Arsip
                 </a>
             </div>
@@ -67,7 +60,7 @@
                     fn ($item) => (string) $item->id === (string) ($filters['klasifikasiId'] ?? '')
                 );
             @endphp
-            <form method="GET" action="{{ route('superadmin.arsip-vital.inaktif') }}" class="mb-6 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 md:grid-cols-5" data-klasifikasi-root>
+            <form method="GET" action="{{ route('superadmin.arsip-vital.inaktif') }}" class="mb-6 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5" data-klasifikasi-root>
                 <input type="search" name="nama_arsip" value="{{ $filters['nama_arsip'] }}" placeholder="Nama Surat" aria-label="Nama Surat" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                 <input type="search" name="nomor_dokumen" value="{{ $filters['nomor_dokumen'] }}" placeholder="Nomor Dokumen" aria-label="Nomor Dokumen" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                 <div class="relative w-full">
@@ -90,7 +83,7 @@
                 </div>
                 <button type="submit" class="h-[42px] w-full rounded-md bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">Filter</button>
 
-                <div class="grid grid-cols-1 gap-3 md:col-span-4 md:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-3">
                 <div class="relative w-full">
                     <select name="kategori" aria-label="Kategori" class="h-[42px] w-full appearance-none rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
                         <option value="">Kategori</option>
@@ -99,7 +92,10 @@
                     </select>
                     <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500"></i>
                 </div>
-                <input type="date" name="tanggal_upload" value="{{ $filters['tanggalUpload'] }}" aria-label="Tanggal Upload" class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                <div class="relative w-full">
+                    <input type="date" name="tanggal_upload" value="{{ $filters['tanggalUpload'] }}" aria-label="Tanggal Upload" data-date-filter class="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 pr-9 text-sm {{ $filters['tanggalUpload'] ? 'text-gray-700' : 'text-transparent' }} focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 {{ $filters['tanggalUpload'] ? 'hidden' : '' }}" data-date-placeholder aria-hidden="true">Tanggal Upload</span>
+                </div>
                 <div class="relative w-full">
                     <input type="hidden" name="klasifikasi_arsip_id" value="{{ $filters['klasifikasiId'] ?? '' }}" data-klasifikasi-value>
                     <button type="button" data-klasifikasi-trigger aria-expanded="false" aria-controls="vital-inaktif-klasifikasi-modal" class="flex h-[42px] w-full items-center justify-between rounded-md border border-gray-300 bg-white px-3 text-left text-sm text-gray-700 transition hover:border-blue-600 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600">
@@ -137,23 +133,24 @@
                     </div>
                 </div>
                 </div>
-                <a href="{{ route('superadmin.arsip-vital.inaktif') }}" class="flex h-[42px] items-center justify-center rounded-md border border-blue-600 bg-white px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 md:col-start-5">Reset</a>
+                </div>
+                <a href="{{ route('superadmin.arsip-vital.inaktif') }}" class="flex h-[42px] items-center justify-center rounded-md border border-blue-600 bg-white px-5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 xl:col-start-5">Reset</a>
             </form>
 
             <div class="mb-3 text-sm text-gray-500">{{ $arsipVitals->total() }} arsip vital inaktif</div>
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div id="daftar-arsip-vital-inaktif" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[1050px] border-collapse text-left">
                         <thead class="bg-[#eef0f8]">
                             <tr class="border-b border-gray-200">
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Nama Arsip</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Nomor Dokumen</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Jenis Surat</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Sifat Surat</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Kode Klasifikasi</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Tanggal Upload</th>
-                                <th class="px-4 py-3 text-xs font-bold text-indigo-900">Status</th>
-                                <th class="px-4 py-3 text-center text-xs font-bold text-indigo-900">Aksi</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Nama Arsip</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Nomor Dokumen</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Jenis Surat</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Sifat Surat</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Kode Klasifikasi</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Tanggal Upload</th>
+                                <th class="px-4 py-3 text-sm font-bold text-gray-700">Status</th>
+                                <th class="px-4 py-3 text-center text-sm font-bold text-gray-700">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -326,19 +323,43 @@
         box-shadow: 0 0 0 3px rgb(37 99 235 / 14%);
     }
 
-    .filter-dropdown-indicator,
-    [data-klasifikasi-trigger] .fa-chevron-down {
-        transition: rotate 180ms ease;
+    .filter-dropdown-indicator {
+        transform: translateY(-50%);
+        transform-origin: center;
+        transition: transform 180ms ease;
     }
 
-    .filter-dropdown-indicator[data-filter-dropdown-open="true"],
+    .filter-dropdown-indicator[data-filter-dropdown-open="true"] {
+        transform: translateY(-50%) rotate(180deg);
+    }
+
+    [data-klasifikasi-trigger] .fa-chevron-down {
+        transform-origin: center;
+        transition: transform 180ms ease;
+    }
+
     [data-klasifikasi-trigger][aria-expanded="true"] .fa-chevron-down {
-        rotate: 180deg;
+        transform: rotate(180deg);
     }
 </style>
 
 <script>
     (() => {
+        const dateFilter = document.querySelector('[data-date-filter]');
+        const datePlaceholder = document.querySelector('[data-date-placeholder]');
+        if (dateFilter && datePlaceholder) {
+            const updateDatePlaceholder = () => {
+                const hasValue = dateFilter.value !== '';
+                dateFilter.classList.toggle('text-transparent', !hasValue);
+                dateFilter.classList.toggle('text-gray-700', hasValue);
+                datePlaceholder.classList.toggle('hidden', hasValue);
+            };
+
+            dateFilter.addEventListener('input', updateDatePlaceholder);
+            dateFilter.addEventListener('change', updateDatePlaceholder);
+            updateDatePlaceholder();
+        }
+
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');
 
