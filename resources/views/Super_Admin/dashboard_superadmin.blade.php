@@ -64,13 +64,13 @@
                                 <p class="px-4 py-8 text-center text-sm text-gray-500">Tidak ada notifikasi baru.</p>
                             @endforelse
                         </div>
-                        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-3">
-                            <a href="{{ route('superadmin.notifications.index') }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Notifikasi</a>
-                            <div class="flex flex-wrap items-center gap-3">
-                                @if ($pendingValidationCount > 0)
+                        <footer class="flex flex-wrap items-center {{ $pendingValidationCount > 0 ? 'justify-between' : 'justify-center' }} gap-2 border-t border-gray-100 px-4 py-3">
+                            <a href="{{ route('superadmin.notifications.index') }}" class="whitespace-nowrap text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Notifikasi</a>
+                            @if ($pendingValidationCount > 0)
+                                <div class="flex flex-wrap items-center gap-3">
                                     <a href="{{ route('superadmin.peminjaman.validasi') }}" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Semua Peminjaman</a>
-                                @endif
-                            </div>
+                                </div>
+                            @endif
                         </footer>
                     </section>
                 </div>

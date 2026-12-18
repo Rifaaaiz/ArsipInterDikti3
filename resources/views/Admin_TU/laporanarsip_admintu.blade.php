@@ -206,7 +206,6 @@
                             <th class="whitespace-nowrap px-5 py-4 text-sm font-bold text-gray-700">Kelompok Kerja</th>
                             <th class="whitespace-nowrap px-5 py-4 text-sm font-bold text-gray-700">Tanggal Upload</th>
                             <th class="whitespace-nowrap px-5 py-4 text-sm font-bold text-gray-700">Status</th>
-                            <th class="whitespace-nowrap px-5 py-4 text-sm font-bold text-gray-700">Keterangan</th>
                             <th class="whitespace-nowrap px-5 py-4 text-center text-sm font-bold text-gray-700">Aksi</th>
                         </tr>
                     </thead>
@@ -229,7 +228,6 @@
                                             <span class="text-gray-400">-</span>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-4 text-sm text-gray-500">{{ $arsip->retensi_keterangan ?? '-' }}</td>
                                     <td class="px-5 py-4 text-center">
                                         @if ($arsip->file_path)
                                             <a href="{{ route('admin-tu.laporan.arsip.file', $arsip) }}" target="_blank" rel="noopener noreferrer"
@@ -244,7 +242,7 @@
                             @endforeach
                         @else
                             <tr>
-                                <td colspan="9" class="bg-gray-50 p-10 text-center text-sm text-gray-500">
+                                <td colspan="8" class="bg-gray-50 p-10 text-center text-sm text-gray-500">
                                     {{ $namaSurat !== '' ? 'Tidak ada data arsip yang sesuai dengan pencarian.' : 'Tidak ada data arsip yang ditemukan.' }}
                                 </td>
                             </tr>
@@ -485,5 +483,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

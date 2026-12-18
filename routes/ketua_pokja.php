@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'role:ketua_pokja'])->prefix('ketua-pokja')->group(function () {
     Route::get('/', [KetuaPokjaController::class, 'dashboard'])->name('ketua.dashboard');
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('ketua.notifications.index');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('ketua.notifications.read-all');
     Route::post('/notifikasi/{notificationId}', [NotificationController::class, 'open'])->name('ketua.notifications.open');
     Route::get('/ajukan', [KetuaPokjaController::class, 'ajukan'])->name('ketua.ajukan');
     Route::get('/upload', [KetuaPokjaController::class, 'upload'])->name('ketua.upload');

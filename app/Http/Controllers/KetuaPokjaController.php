@@ -80,13 +80,23 @@ class KetuaPokjaController extends Controller
 
     public function ajukan()
     {
-        $peminjamans = Peminjaman::with(['kategori', 'arsip'])
-            ->where('user_id', Auth::id())
-            ->latest('created_at')
-            ->limit(5)
-            ->get();
+        $user = Auth::user();
+        $dataPeminjaman = Peminjaman::with([
+            'kategori',
+            'arsip.kategori',
+            'arsip.sifatSurat',
+            'arsip.klasifikasiArsip',
+            'validations.validator.role',
+        ])
+            ->where('user_id', $user->id)
+            ->whereHas('user', fn ($query) => $query->where('pokja_id', $user->pokja_id))
+            ->latest()
+            ->paginate(10);
 
-        return view('Ketua_Pokja.ajukan_peminjaman_ketuapokja', compact('peminjamans'));
+        return view('User.ajukan_peminjaman', [
+            'dataPeminjaman' => $dataPeminjaman,
+            'isKetuaPokja' => true,
+        ]);
     }
 
     public function upload()
@@ -100,7 +110,10 @@ class KetuaPokjaController extends Controller
             ->limit(5)
             ->get();
 
-        return view('Ketua_Pokja.upload_arsip_ketuapokja', compact('arsips'));
+        return view('User.upload_arsip_pokja', [
+            'arsips' => $arsips,
+            'isKetuaPokja' => true,
+        ]);
     }
 
     public function history(Request $request)

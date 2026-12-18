@@ -78,6 +78,7 @@ class SuperadminArsipVitalController extends Controller
             'file_arsip' => ['required', 'file', 'mimes:pdf,doc,docx,zip,rar,jpg,jpeg,png,gif,bmp,webp', 'max:5120'],
         ], [
             'file_arsip.max' => 'Ukuran file maksimal 5 MB.',
+            'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
         ]);
 
         $file = $request->file('file_arsip');

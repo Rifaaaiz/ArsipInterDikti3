@@ -10,12 +10,14 @@ Route::middleware(['auth', 'role:user'])
     ->group(function () {
         Route::get('/', [UserController::class, 'dashboard']);
         Route::get('/notifikasi', [NotificationController::class, 'index'])->name('user.notifications.index');
+        Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllRead'])->name('user.notifications.read-all');
         Route::post('/notifikasi/{notificationId}', [NotificationController::class, 'open'])->name('user.notifications.open');
         Route::get('/ajukan', [UserController::class, 'ajukan'])->name('peminjaman.ajukan');
         Route::get('/upload', [UserController::class, 'upload'])->name('arsip.index');
         Route::get('/seluruh-arsip', [UserController::class, 'seluruhArsip'])->name('arsip.seluruh');
         Route::get('/seluruh-arsip/{arsipId}/metadata', [UserController::class, 'metadataSeluruhArsip'])->name('arsip.seluruh.metadata');
         Route::get('/history', [UserController::class, 'history'])->name('pokja.history');
+        Route::get('/history/arsip/{arsip}/file', [UserController::class, 'showHistoryArchiveFile'])->name('pokja.arsip.history.file');
         Route::get('/profil', [UserController::class, 'profil']);
         Route::get('/form-peminjaman-pokja', [UserController::class, 'formPeminjaman'])->name('peminjaman.form');
         Route::post('/form-peminjaman-pokja', [UserController::class, 'storePeminjaman'])->name('peminjaman.store');

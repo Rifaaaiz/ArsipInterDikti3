@@ -17,6 +17,13 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_developer_team_page_resolves_to_existing_view(): void
+    {
+        $this->get(route('teamdev'))
+            ->assertOk()
+            ->assertSee('<title>Tim Pengembang SIMARSIP</title>', false);
+    }
+
     public function test_user_upload_route_keeps_its_contract(): void
     {
         $routes = app('router')->getRoutes();

@@ -181,7 +181,7 @@
             </form>
 
             <div class="mb-8 overflow-x-auto rounded-xl border border-gray-300 bg-white/40">
-                <table class="min-w-[900px] w-full border-collapse text-left">
+                <table class="min-w-[1050px] w-full border-collapse text-left">
                     <thead class="border-b border-gray-200">
                         <tr>
                             <th class="py-3 px-6 text-sm font-semibold text-slate-600">Nama Arsip</th>
@@ -190,6 +190,7 @@
                             <th class="py-3 px-6 text-sm font-semibold text-slate-600">Sifat Surat</th>
                             <th class="py-3 px-6 text-sm font-semibold text-slate-600">Kode Klasifikasi</th>
                             <th class="py-3 px-6 text-sm font-semibold text-slate-600">Tanggal Upload</th>
+                            <th class="py-3 px-6 text-sm font-semibold text-slate-600">Status</th>
                             <th class="py-3 px-6 text-sm font-semibold text-slate-600">Aksi</th>
                         </tr>
                     </thead>
@@ -202,9 +203,36 @@
                                 <td class="px-5 py-3 text-sm font-semibold text-gray-600">{{ $item->sifat_surat ?? '-' }}</td>
                                 <td class="px-5 py-3 text-sm font-semibold text-gray-600">{{ $item->kode_klasifikasi ?? '-' }}</td>
                                 <td class="whitespace-nowrap px-5 py-3 text-sm font-semibold text-gray-600">{{ $item->tanggal_upload ? \Illuminate\Support\Carbon::parse($item->tanggal_upload)->format('d/m/Y') : '-' }}</td>
+                                <td class="whitespace-nowrap px-5 py-3">
+                                    @if ($item->status_tampilan !== '-')
+                                        <span @class([
+                                            'inline-flex items-center gap-1.5 text-xs font-medium',
+                                            'text-blue-600' => $item->jenis === 'arsip',
+                                            'text-slate-700' => $item->jenis !== 'arsip',
+                                        ])><span @class([
+                                            'h-2 w-2 rounded-full',
+                                            'bg-blue-500' => $item->jenis === 'arsip',
+                                            'bg-slate-500' => $item->jenis !== 'arsip',
+                                        ])></span>{{ $item->status_tampilan }}</span>
+                                    @else
+                                        <span class="text-xs text-gray-400">-</span>
+                                    @endif
+                                </td>
                                 <td class="px-5 py-3">
-                                    @if ($item->file_path)
-                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                    @if ($item->jenis === 'peminjaman')
+                                        <button type="button" data-detail-url="{{ route('pokja.peminjaman.aktif.detail', $item->id) }}" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</button>
+                                    @elseif ($item->file_path)
+                                        <button type="button" data-archive-detail-button
+                                            data-name="{{ $item->nama ?? '-' }}"
+                                            data-applicant="{{ $item->nama_pengaju ?? '-' }}"
+                                            data-number="{{ $item->nomor_dokumen ?: '-' }}"
+                                            data-type="{{ $item->jenis_surat ?? '-' }}"
+                                            data-nature="{{ $item->sifat_surat ?? '-' }}"
+                                            data-classification="{{ $item->kode_klasifikasi ?? '-' }}"
+                                            data-uploaded="{{ $item->tanggal_upload ? \Illuminate\Support\Carbon::parse($item->tanggal_upload)->format('d/m/Y') : '-' }}"
+                                            data-status="{{ $item->status_tampilan }}"
+                                            data-file-url="{{ $item->jenis === 'peminjaman' ? route('pokja.peminjaman.file', $item->id) : route('pokja.arsip.history.file', $item->id) }}"
+                                            class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</button>
                                     @else
                                         <span class="text-xs text-gray-400">File tidak tersedia</span>
                                     @endif
@@ -212,7 +240,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">
+                                <td colspan="8" class="px-6 py-10 text-center text-sm text-gray-500">
                                     {{ $hasHistoryFilters ? 'Tidak ada riwayat yang sesuai dengan filter.' : 'Belum ada riwayat arsip.' }}
                                 </td>
                             </tr>
@@ -246,6 +274,45 @@
         </div>
     </main>
 
+    <div id="archive-detail-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-archive-detail-panel role="dialog" aria-modal="true" aria-labelledby="archive-detail-title" class="flex max-h-[90vh] w-full max-w-2xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="archive-detail-title" class="text-lg font-bold text-slate-900">Detail Arsip</h2>
+                <button type="button" data-archive-detail-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <dl class="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2 sm:p-6">
+                <div><dt class="text-sm font-medium text-slate-500">Nama Arsip</dt><dd data-archive-name class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Diajukan Oleh</dt><dd data-archive-applicant class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Nomor Dokumen</dt><dd data-archive-number class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Jenis Surat</dt><dd data-archive-type class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Sifat Surat</dt><dd data-archive-nature class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Kode Klasifikasi</dt><dd data-archive-classification class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Tanggal Upload</dt><dd data-archive-uploaded class="mt-1 text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Status</dt><dd data-archive-status class="mt-1 text-sm font-semibold text-slate-800"></dd></div>
+            </dl>
+            <section class="border-t border-slate-200 px-5 py-5 sm:px-6">
+                <h2 class="mb-3 text-sm font-bold text-slate-900">File Arsip</h2>
+                <a data-archive-file-link target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Lihat File</a>
+            </section>
+            <footer class="flex justify-end gap-3 border-t border-slate-200 px-5 py-3">
+                <button type="button" data-archive-detail-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
+
+    <div id="detail-peminjaman-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-detail-modal-panel role="dialog" aria-modal="true" aria-labelledby="detail-peminjaman-title" class="flex max-h-[90vh] w-full max-w-3xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="detail-peminjaman-title" class="text-lg font-bold text-slate-900">Detail Peminjaman</h2>
+                <button type="button" data-detail-modal-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <div id="detail-peminjaman-content" class="min-h-0 overflow-y-auto p-5 sm:p-6" aria-live="polite"></div>
+            <footer class="flex justify-end border-t border-slate-200 px-5 py-3">
+                <button type="button" data-detail-modal-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
+
     <!-- SCRIPT ANIMASI MENU -->
     <script>
         function toggleMenuArsip() {
@@ -266,6 +333,141 @@
                 ikonPanah.classList.remove('rotate-90');
             }
         }
+
+        const archiveDetailModal = document.getElementById('archive-detail-modal');
+        const archiveDetailPanel = archiveDetailModal.querySelector('[data-archive-detail-panel]');
+        let archiveDetailOpener = null;
+
+        function closeArchiveDetailModal() {
+            archiveDetailModal.classList.add('hidden', 'opacity-0');
+            archiveDetailModal.classList.remove('flex');
+            archiveDetailModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('overflow-hidden');
+            archiveDetailOpener?.focus();
+        }
+
+        document.querySelectorAll('[data-archive-detail-button]').forEach((button) => {
+            button.addEventListener('click', () => {
+                archiveDetailOpener = button;
+                archiveDetailModal.querySelector('[data-archive-name]').textContent = button.dataset.name;
+                archiveDetailModal.querySelector('[data-archive-applicant]').textContent = button.dataset.applicant;
+                archiveDetailModal.querySelector('[data-archive-number]').textContent = button.dataset.number;
+                archiveDetailModal.querySelector('[data-archive-type]').textContent = button.dataset.type;
+                archiveDetailModal.querySelector('[data-archive-nature]').textContent = button.dataset.nature;
+                archiveDetailModal.querySelector('[data-archive-classification]').textContent = button.dataset.classification;
+                archiveDetailModal.querySelector('[data-archive-uploaded]').textContent = button.dataset.uploaded;
+                archiveDetailModal.querySelector('[data-archive-status]').textContent = button.dataset.status;
+                archiveDetailModal.querySelector('[data-archive-file-link]').href = button.dataset.fileUrl;
+                archiveDetailModal.classList.remove('hidden');
+                archiveDetailModal.classList.add('flex');
+                archiveDetailModal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('overflow-hidden');
+                archiveDetailModal.querySelector('[data-archive-detail-close]').focus();
+                requestAnimationFrame(() => {
+                    archiveDetailModal.classList.remove('opacity-0');
+                    archiveDetailPanel.classList.remove('translate-y-2', 'scale-[.98]');
+                });
+            });
+        });
+
+        archiveDetailModal.querySelectorAll('[data-archive-detail-close]').forEach((button) => {
+            button.addEventListener('click', closeArchiveDetailModal);
+        });
+        archiveDetailModal.addEventListener('click', (event) => {
+            if (event.target === archiveDetailModal) closeArchiveDetailModal();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !archiveDetailModal.classList.contains('hidden')) {
+                closeArchiveDetailModal();
+            }
+        });
+
+        const detailModal = document.getElementById('detail-peminjaman-modal');
+        const detailModalPanel = detailModal.querySelector('[data-detail-modal-panel]');
+        const detailModalContent = document.getElementById('detail-peminjaman-content');
+        let detailRequest = null;
+        let detailCloseTimer = null;
+        let detailOpener = null;
+
+        function closeDetailModal() {
+            if (detailModal.classList.contains('hidden')) return;
+
+            detailRequest?.abort();
+            detailRequest = null;
+            detailModal.setAttribute('aria-hidden', 'true');
+            detailModal.classList.add('opacity-0');
+            detailModalPanel.classList.add('translate-y-2', 'scale-[.98]');
+            document.body.classList.remove('overflow-hidden');
+            window.clearTimeout(detailCloseTimer);
+            detailCloseTimer = window.setTimeout(() => {
+                detailModal.classList.add('hidden');
+                detailModal.classList.remove('flex');
+                detailOpener?.focus();
+            }, 200);
+        }
+
+        async function openDetailModal(url, opener) {
+            window.clearTimeout(detailCloseTimer);
+            detailRequest?.abort();
+            detailRequest = new AbortController();
+            detailOpener = opener;
+
+            detailModal.classList.remove('hidden');
+            detailModal.classList.add('flex');
+            detailModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('overflow-hidden');
+            detailModalContent.innerHTML = '<p class="py-8 text-center text-sm text-slate-500">Memuat detail peminjaman…</p>';
+            detailModal.querySelector('[data-detail-modal-close]').focus();
+            window.requestAnimationFrame(() => {
+                if (detailModal.getAttribute('aria-hidden') !== 'false') return;
+                detailModal.classList.remove('opacity-0');
+                detailModalPanel.classList.remove('translate-y-2', 'scale-[.98]');
+            });
+
+            const request = detailRequest;
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    signal: request.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const html = await response.text();
+                if (detailRequest === request && !request.signal.aborted) {
+                    detailModalContent.innerHTML = html;
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                if (detailRequest === request) {
+                    detailModalContent.textContent = 'Detail peminjaman gagal dimuat. Silakan tutup popup dan coba lagi.';
+                }
+            }
+        }
+
+        document.addEventListener('click', (event) => {
+            const detailButton = event.target.closest('[data-detail-url]');
+            if (detailButton) {
+                openDetailModal(detailButton.dataset.detailUrl, detailButton);
+                return;
+            }
+
+            if (event.target === detailModal || event.target.closest('[data-detail-modal-close]')) {
+                closeDetailModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !detailModal.classList.contains('hidden')) {
+                closeDetailModal();
+            }
+        });
 
         const klasifikasiRoot = document.querySelector('[data-klasifikasi-root]');
         const klasifikasiModal = klasifikasiRoot?.querySelector('[data-klasifikasi-modal]');
@@ -423,5 +625,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

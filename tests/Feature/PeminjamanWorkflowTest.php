@@ -77,6 +77,9 @@ class PeminjamanWorkflowTest extends TestCase
             $table->integer('bab_urutan')->nullable();
             $table->integer('urutan')->nullable();
             $table->integer('nomor')->nullable();
+            $table->unsignedSmallInteger('masa_aktif_tahun')->nullable();
+            $table->string('masa_aktif_catatan')->nullable();
+            $table->unsignedSmallInteger('masa_inaktif_tahun')->nullable();
         });
         Schema::create('arsips', function (Blueprint $table): void {
             $table->id();
@@ -89,6 +92,10 @@ class PeminjamanWorkflowTest extends TestCase
             $table->string('nomor_dokumen')->nullable();
             $table->date('tanggal_dokumen')->nullable();
             $table->string('file_path')->nullable();
+            $table->string('file_type')->nullable();
+            $table->integer('file_size')->nullable();
+            $table->string('submission_token')->nullable()->unique();
+            $table->string('tanda_tangan')->nullable();
             $table->string('status')->default('aktif');
             $table->text('keterangan')->nullable();
             $table->timestamps();
@@ -146,6 +153,91 @@ class PeminjamanWorkflowTest extends TestCase
         $this->get('/admin-tu')->assertForbidden();
         $this->get('/ketua-pokja')->assertForbidden();
         $this->get('/super-admin')->assertForbidden();
+    }
+
+    public function test_role_specific_archive_pages_render_shared_views_with_correct_routes(): void
+    {
+        $ketua = $this->user('ketua_pokja', 1, 'ketua-archive-pages');
+        $this->actingAs($ketua)
+            ->get(route('ketua.ajukan'))
+            ->assertOk()
+            ->assertSee(route('ketua.peminjaman.form'), false)
+            ->assertSee(route('ketua.upload'), false);
+
+        $this->actingAs($ketua)
+            ->get(route('ketua.upload'))
+            ->assertOk()
+            ->assertSee(route('ketua.arsip.form'), false)
+            ->assertSee(route('ketua.riwayat.arsip'), false);
+
+        $this->actingAs($ketua)
+            ->get(route('ketua.arsip.form'))
+            ->assertOk()
+            ->assertSee(route('ketua.arsip.store'), false)
+            ->assertSee(route('ketua.upload'), false)
+            ->assertSee('Nama Surat <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('File Arsip <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('Apakah Anda yakin untuk mengupload file arsip ini?')
+            ->assertSee('Masa Aktif</label>', false)
+            ->assertSee('Masa Inaktif</label>', false);
+
+        $user = $this->user('user', 1, 'user-archive-pages');
+        $uploadedArchive = Arsip::create([
+            'nama_arsip' => 'Arsip Badge Biru',
+            'pokja_id' => $user->pokja_id,
+            'uploaded_by' => $user->id,
+            'file_path' => 'arsip/badge-biru.pdf',
+        ]);
+        $this->actingAs($user)
+            ->get('/dashboard-pokja')
+            ->assertOk()
+            ->assertSee('<header class="mb-6 flex items-center justify-between gap-4">', false)
+            ->assertSee('<h2 class="text-2xl font-bold">Dashboard User</h2>', false)
+            ->assertSee('fa-regular fa-bell');
+
+        $this->actingAs($user)
+            ->get(route('peminjaman.ajukan'))
+            ->assertOk()
+            ->assertSee(route('peminjaman.form'), false);
+
+        $this->get(route('peminjaman.riwayat'))
+            ->assertOk()
+            ->assertSee('class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>', false);
+
+        $uploadResponse = $this->actingAs($user)
+            ->get(route('arsip.index'))
+            ->assertOk()
+            ->assertSee(route('arsip.form'), false)
+            ->assertSee('font-semibold text-blue-600">Aktif</span>', false)
+            ->assertSee('id="archive-detail-modal"', false)
+            ->assertSee('data-archive-detail-button', false)
+            ->assertSee('data-applicant="user-archive-pages - user pokja 1"', false)
+            ->assertSee('data-file-url="' . route('pokja.arsip.history.file', $uploadedArchive) . '"', false);
+        $uploadResponse
+            ->assertSee('id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40"', false)
+            ->assertSee('id="ikon-panah" class="fa-solid fa-chevron-right text-xs transition-transform duration-300 rotate-90"', false);
+
+        $this->get(route('arsip.riwayat'))
+            ->assertOk()
+            ->assertSee('id="archive-detail-modal"', false)
+            ->assertSee('data-archive-detail-button', false)
+            ->assertSee('data-file-url="' . route('pokja.arsip.history.file', $uploadedArchive) . '"', false)
+            ->assertSee(
+                'href="' . route('arsip.index') . '" aria-label="Kembali ke Upload Arsip"',
+                false
+            )
+            ->assertSee('class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>', false);
+
+        $this->actingAs($user)
+            ->get(route('arsip.form'))
+            ->assertOk()
+            ->assertSee(route('arsip.store'), false)
+            ->assertSee('Nama Surat <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('File Arsip <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('Apakah Anda yakin untuk mengupload file arsip ini?')
+            ->assertSee('Masa Aktif</label>', false)
+            ->assertSee('Masa Inaktif</label>', false)
+            ->assertSee('class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>', false);
     }
 
     public function test_role_migration_preserves_role_id_and_user_relationship(): void
@@ -211,7 +303,11 @@ class PeminjamanWorkflowTest extends TestCase
             ->get(route('peminjaman.form'))
             ->assertOk()
             ->assertSee('name="nomor_dokumen"', false)
-            ->assertSee('Masukkan nomor dokumen');
+            ->assertSee('Masukkan nomor dokumen')
+            ->assertSee('Tanggal Mulai <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('File Pengajuan <span class="text-red-600" aria-hidden="true">*</span></label>', false)
+            ->assertSee('Apakah Anda yakin untuk mengajukan peminjaman ini?')
+            ->assertSee('class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>', false);
 
         $this->actingAs($admin)
             ->post(route('peminjaman.store'), [
@@ -272,8 +368,9 @@ class PeminjamanWorkflowTest extends TestCase
 
         $adminTu = $this->user('admin_tu', null, 'admin-tu-review');
         $this->actingAs($adminTu)
-            ->get(route('admin-tu.peminjaman.validasi'))
+            ->get(route('admin-tu.peminjaman.validasi', ['nomor_dokumen' => $nomorDokumen]))
             ->assertOk()
+            ->assertSee('name="nomor_dokumen" value="' . $nomorDokumen . '"', false)
             ->assertSee($nomorDokumen);
 
         $this->actingAs($superadmin)
@@ -423,7 +520,10 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertSee('id="detail-peminjaman-modal"', false)
             ->assertSee('text-yellow-600', false);
 
-        $peminjaman->update(['status' => 'ditolak']);
+        $peminjaman->update([
+            'status' => 'ditolak',
+            'file_pengajuan' => 'peminjaman/detail-popup.pdf',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('peminjaman.ajukan'))
@@ -439,7 +539,37 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertSee('Permohonan detail popup')
             ->assertSee('Nomor Dokumen')
             ->assertSee('Keterangan / Keperluan')
+            ->assertSee('File Pengajuan')
+            ->assertSee('href="' . route('pokja.peminjaman.file', $peminjaman) . '"', false)
+            ->assertSee('class="flex w-full items-center justify-center rounded-md bg-blue-600', false)
+            ->assertSee('>Lihat File</a>', false)
+            ->assertDontSee('Lihat File Pengajuan')
             ->assertDontSee('<!DOCTYPE html>', false);
+    }
+
+    public function test_recent_loan_history_opens_details_in_modal_and_active_page_returns_to_apply(): void
+    {
+        [$user] = $this->loanActors();
+        $peminjaman = $this->createWaitingLoan($user, 'Riwayat peminjaman popup');
+        $detailUrl = route('pokja.peminjaman.aktif.detail', $peminjaman);
+
+        $historyResponse = $this->actingAs($user)
+            ->get(route('peminjaman.riwayat'))
+            ->assertOk()
+            ->assertSee('Riwayat peminjaman popup')
+            ->assertSee('data-detail-url="' . $detailUrl . '"', false)
+            ->assertSee('id="detail-peminjaman-modal"', false)
+            ->assertDontSee('<a href="' . $detailUrl . '"', false);
+
+        $this->assertStringContainsString('Lihat</button>', $historyResponse->getContent());
+
+        $this->actingAs($user)
+            ->get(route('pokja.peminjaman.aktif'))
+            ->assertOk()
+            ->assertSee(
+                'href="' . route('peminjaman.ajukan') . '" aria-label="Kembali ke Ajukan Peminjaman"',
+                false
+            );
     }
 
     public function test_document_number_is_shown_in_user_and_chair_loan_history(): void
@@ -461,6 +591,102 @@ class PeminjamanWorkflowTest extends TestCase
             ->get(route('ketua.history', ['filter' => 'peminjaman']))
             ->assertOk()
             ->assertSee($nomorDokumen);
+    }
+
+    public function test_history_files_open_details_modal_before_file(): void
+    {
+        Storage::fake('public');
+        [$borrower] = $this->loanActors();
+        $borrower->update(['name' => 'Nama Tampilan']);
+        DB::table('pokjas')->where('id', $borrower->pokja_id)->update(['name' => 'Kelembagaan']);
+        Storage::disk('public')->put('arsip/uji-popup.pdf', 'archive file');
+        Storage::disk('public')->put('peminjaman/uji-popup.pdf', 'loan file');
+        $archive = Arsip::create([
+            'nama_arsip' => 'Arsip Uji Popup',
+            'nomor_dokumen' => 'ND/POPUP/001',
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'klasifikasi_arsip_id' => 1,
+            'pokja_id' => $borrower->pokja_id,
+            'uploaded_by' => $borrower->id,
+            'file_path' => 'arsip/uji-popup.pdf',
+            'status' => 'aktif',
+        ]);
+        Arsip::create([
+            'nama_arsip' => 'Arsip Uji Inaktif',
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'klasifikasi_arsip_id' => 1,
+            'pokja_id' => $borrower->pokja_id,
+            'tanggal_dokumen' => now()->subYears(6)->toDateString(),
+            'status' => 'aktif',
+        ]);
+        $loan = $this->createWaitingLoan($borrower, 'Peminjaman Uji Popup');
+        $loan->update([
+            'status' => 'ditolak',
+            'file_pengajuan' => 'peminjaman/uji-popup.pdf',
+        ]);
+        $archiveFileUrl = route('pokja.arsip.history.file', $archive);
+        $loanFileUrl = route('pokja.peminjaman.file', $loan);
+        $loanDetailUrl = route('pokja.peminjaman.aktif.detail', $loan);
+
+        $allHistoryResponse = $this->actingAs($borrower)
+            ->get(route('pokja.history'))
+            ->assertOk()
+            ->assertSee('data-detail-url="' . $loanDetailUrl . '"', false)
+            ->assertSee('id="detail-peminjaman-modal"', false);
+
+        $archiveResponse = $this->get(route('pokja.history', ['filter' => 'arsip']))
+            ->assertOk();
+        $archiveResponse
+            ->assertSee('id="archive-detail-modal"', false)
+            ->assertSee('data-name="Arsip Uji Popup"', false)
+            ->assertSee('data-applicant="' . $borrower->username . ' - user pokja kelembagaan"', false)
+            ->assertSee('data-status="Aktif"', false)
+            ->assertSee('Status')
+            ->assertSee('text-blue-600"><span class="h-2 w-2 rounded-full bg-blue-500"></span>Aktif', false)
+            ->assertSee('text-blue-600"><span class="h-2 w-2 rounded-full bg-blue-500"></span>Inaktif', false)
+            ->assertSee('data-file-url="' . $archiveFileUrl . '"', false)
+            ->assertDontSee('href="' . $archiveFileUrl . '"', false);
+        $this->assertMatchesRegularExpression(
+            '/<dd data-archive-status[^>]*>.*?<\/dl>\s*<section class="border-t border-slate-200 px-5 py-5 sm:px-6">\s*<h2 class="mb-3 text-sm font-bold text-slate-900">File Arsip<\/h2>\s*<a data-archive-file-link[^>]*class="flex w-full/s',
+            $archiveResponse->getContent()
+        );
+        $this->get(route('arsip.seluruh.metadata', $archive))
+            ->assertOk()
+            ->assertJsonPath('diajukan_oleh', $borrower->username . ' - user pokja kelembagaan');
+        $this->assertMatchesRegularExpression(
+            '/<th[^>]*>Tanggal Upload<\/th>\s*<th[^>]*>Status<\/th>/s',
+            $archiveResponse->getContent()
+        );
+
+        $loanResponse = $this->get(route('pokja.history', ['filter' => 'peminjaman']))
+            ->assertOk()
+            ->assertSee('data-detail-url="' . $loanDetailUrl . '"', false)
+            ->assertSee('text-slate-700"><span class="h-2 w-2 rounded-full bg-slate-500"></span>Selesai', false)
+            ->assertDontSee('data-file-url="' . $loanFileUrl . '"', false)
+            ->assertDontSee('href="' . $loanFileUrl . '"', false);
+
+        $this->get($loanDetailUrl, [
+            'X-Requested-With' => 'XMLHttpRequest',
+            'Accept' => 'text/html',
+        ])
+            ->assertOk()
+            ->assertSee('Peminjaman Uji Popup')
+            ->assertSee('Pengaju')
+            ->assertDontSee('<!DOCTYPE html>', false);
+
+        $this->get($archiveFileUrl)
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($loanFileUrl)
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $otherPokjaUser = $this->user('user', 2, 'other-pokja');
+        $this->actingAs($otherPokjaUser)
+            ->get($archiveFileUrl)
+            ->assertNotFound();
     }
 
     public function test_rejected_application_keeps_reason_and_never_reaches_next_stage(): void
@@ -799,6 +1025,7 @@ class PeminjamanWorkflowTest extends TestCase
             ->get(route('superadmin.dashboard'))
             ->assertOk()
             ->assertSee('Lihat Semua Notifikasi')
+            ->assertSee('class="whitespace-nowrap text-xs font-semibold text-blue-600 hover:underline"', false)
             ->assertSee(route('superadmin.notifications.index'), false);
 
         $notificationsPage = $this->actingAs($superadmin)
@@ -809,6 +1036,7 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertSee('fa-chevron-left')
             ->assertSee('id="sidebar-resize-handle"', false)
             ->assertSee('superadmin-sidebar-width')
+            ->assertSee('class="w-full max-w-400 flex-1 px-5 pb-10 sm:px-8"', false)
             ->assertSee('Peminjaman dari Pokja');
 
         $this->assertSame(6, $notificationsPage->viewData('notifications')->total());
@@ -921,11 +1149,28 @@ class PeminjamanWorkflowTest extends TestCase
             ->get(route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasanSuperadmin]))
             ->assertOk();
 
+        $peminjaman->update(['tanggal_selesai' => now()->toDateString()]);
+        $this->actingAs($admin)
+            ->get(route('pokja.peminjaman.aktif.detail', $peminjaman))
+            ->assertOk()
+            ->assertSee('Lihat lampiran balasan');
+        $this->actingAs($admin)
+            ->get(route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasanSuperadmin]))
+            ->assertOk();
+
         $peminjaman->update(['tanggal_selesai' => now()->subDay()->toDateString()]);
         $this->artisan('peminjaman:complete-expired')->assertExitCode(0);
 
         $this->assertSame('selesai', $peminjaman->fresh()->status);
         $this->assertDatabaseHas('peminjamans', ['id' => $peminjaman->id]);
+        $this->actingAs($admin)
+            ->get(route('pokja.peminjaman.aktif.detail', $peminjaman))
+            ->assertOk()
+            ->assertSee('Catatan dari Superadmin.')
+            ->assertDontSee('Lihat lampiran balasan');
+        $this->actingAs($admin)
+            ->get(route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasanSuperadmin]))
+            ->assertNotFound();
     }
 
     public function test_expired_active_loan_notifies_borrower_and_only_related_chair_once(): void
@@ -1014,9 +1259,12 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertSee('aria-current="page"', false)
             ->assertSee('Kembali ke Dashboard')
             ->assertSee('fa-chevron-left')
+            ->assertSee('Hari ini')
+            ->assertSee('Tandai semua dibaca')
+            ->assertSee('Lihat detail')
+            ->assertSee('fa-regular fa-bell')
             ->assertSee('id="logout-confirmation"', false)
-            ->assertSee('Konfirmasi Logout')
-            ->assertDontSee('fa-bell');
+            ->assertSee('Konfirmasi Logout');
         preg_match('/<nav\b[^>]*data-sidebar-navigation[^>]*>(.*?)<\/nav>/s', $userNotificationsPage->getContent(), $userNavigation);
         $this->assertArrayHasKey(1, $userNavigation);
         $this->assertStringNotContainsString('Notifikasi', $userNavigation[1]);
@@ -1049,6 +1297,7 @@ class PeminjamanWorkflowTest extends TestCase
             $notificationBell
         );
         $this->assertStringContainsString('fa-regular fa-bell', $notificationBell);
+        $this->assertStringContainsString('Tandai semua dibaca', $notificationBell);
         $this->assertStringNotContainsString('images/logo-wuri.webp', $notificationBell);
         $this->actingAs($otherUser)
             ->post(route('user.notifications.open', $borrowerNotification->id))
@@ -1080,6 +1329,34 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertSee('Notifikasi');
     }
 
+    public function test_marking_all_notifications_read_only_updates_the_authenticated_user(): void
+    {
+        [$borrower, $chair] = $this->loanActors();
+        $loan = $this->createWaitingLoan($borrower, 'Notifikasi baca semua');
+        $loan->update([
+            'status' => 'aktif',
+            'tanggal_selesai' => now()->subDay()->toDateString(),
+        ]);
+        $this->artisan('peminjaman:complete-expired')->assertExitCode(0);
+
+        $borrowerNotification = $borrower->fresh()->notifications()->firstOrFail();
+        $chairNotification = $chair->fresh()->notifications()->firstOrFail();
+
+        $this->actingAs($borrower)
+            ->from(route('user.notifications.index'))
+            ->post(route('user.notifications.read-all'))
+            ->assertRedirect(route('user.notifications.index'));
+        $this->assertNotNull($borrowerNotification->fresh()->read_at);
+        $this->assertSame(1, $chair->fresh()->unreadNotifications()->count());
+
+        $this->actingAs($chair)
+            ->from(route('ketua.notifications.index'))
+            ->post(route('ketua.notifications.read-all'))
+            ->assertRedirect(route('ketua.notifications.index'));
+        $this->assertNotNull($chairNotification->fresh()->read_at);
+        $this->assertSame(0, $chair->fresh()->unreadNotifications()->count());
+    }
+
     public function test_user_has_no_inter_pokja_mail_routes_or_sidebar_entries(): void
     {
         $this->assertFalse(Route::has('pokja.surat-masuk'));
@@ -1090,18 +1367,137 @@ class PeminjamanWorkflowTest extends TestCase
         $this->get('/dashboard-pokja/surat-masuk')->assertNotFound();
         $this->get('/dashboard-pokja/surat-keluar')->assertNotFound();
 
+        $activeArchive = (new Arsip())->forceFill([
+            'id' => 1,
+            'nama_arsip' => 'Arsip Aktif',
+            'status' => 'aktif',
+            'file_path' => 'arsip/dashboard.pdf',
+            'created_at' => now(),
+        ]);
+        $activeArchive->setRelation('latestPeminjaman', null);
+        $activeArchive->setRelation('kategori', null);
+        $activeArchive->setRelation('sifatSurat', null);
+        $activeArchive->setRelation('klasifikasiArsip', null);
+
         $html = view('User.dashboard_pokja', [
             'totalArsip' => 0,
             'peminjamanAktif' => 0,
             'uploadArsip' => 0,
-            'arsipTerbaru' => collect(),
+            'arsipTerbaru' => collect([$activeArchive]),
         ])->render();
 
         $this->assertStringNotContainsString('> Surat Masuk<', $html);
         $this->assertStringNotContainsString('> Surat Keluar<', $html);
         $this->assertStringContainsString('Peminjaman Aktif', $html);
+        $this->assertStringContainsString('font-semibold text-blue-600">Aktif</span>', $html);
+        $this->assertStringContainsString('data-dashboard-archive-view', $html);
+        $this->assertStringContainsString('id="dashboard-archive-detail-modal"', $html);
+        $this->assertStringContainsString('data-file-url="' . route('pokja.arsip.history.file', 1) . '"', $html);
+        $this->assertStringNotContainsString('href="/storage/arsip/dashboard.pdf"', $html);
+        $this->assertMatchesRegularExpression(
+            '/<dd data-dashboard-archive-status[^>]*>.*?<\/dl>\s*<section class="border-t border-slate-200 px-5 py-5 sm:px-6">\s*<h2 class="mb-3 text-sm font-bold text-slate-900">File Arsip<\/h2>\s*<a data-dashboard-archive-file[^>]*class="flex w-full/s',
+            $html
+        );
         $this->assertStringContainsString('images/logo-wuri.webp', $html);
         $this->assertStringNotContainsString('<i class="fa-solid fa-book-open', $html);
+    }
+
+    public function test_archive_document_number_accepts_255_and_rejects_256_characters(): void
+    {
+        Storage::fake('public');
+        $superadmin = $this->user('superadmin', null, 'superadmin');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'Surat', 'slug' => 'surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'Biasa']);
+        DB::table('klasifikasi_arsips')->insert(['id' => 1, 'kode' => 'KL-01', 'judul' => 'Umum']);
+
+        $validPayload = [
+            'nama_arsip' => 'Arsip 255',
+            'nomor_dokumen' => str_repeat('A', 255),
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'klasifikasi_arsip_id' => 1,
+            'tanggal_dokumen' => now()->toDateString(),
+            'tanda_tangan' => 'digital',
+            'submission_token' => (string) \Illuminate\Support\Str::uuid(),
+            'file_arsip' => UploadedFile::fake()->create('arsip.pdf', 10, 'application/pdf'),
+        ];
+
+        $this->actingAs($superadmin)
+            ->post(route('superadmin.arsip.store'), $validPayload)
+            ->assertRedirect(route('superadmin.arsip.laporan'));
+        $this->assertDatabaseHas('arsips', [
+            'nama_arsip' => 'Arsip 255',
+            'nomor_dokumen' => str_repeat('A', 255),
+        ]);
+
+        $invalidPayload = $validPayload;
+        $invalidPayload['nama_arsip'] = 'Arsip 256';
+        $invalidPayload['nomor_dokumen'] = str_repeat('B', 256);
+        $invalidPayload['submission_token'] = (string) \Illuminate\Support\Str::uuid();
+        $invalidPayload['file_arsip'] = UploadedFile::fake()->create('arsip-256.pdf', 10, 'application/pdf');
+
+        $beforeCount = Arsip::count();
+        $this->actingAs($superadmin)
+            ->post(route('superadmin.arsip.store'), $invalidPayload)
+            ->assertSessionHasErrors('nomor_dokumen');
+        $this->assertSame($beforeCount, Arsip::count());
+    }
+
+    public function test_invalid_jenis_surat_filter_returns_validation_error_not_dashboard(): void
+    {
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'Surat', 'slug' => 'surat']);
+        $admin = $this->user('user', 1, 'invalid-filter-user');
+
+        $this->actingAs($admin)
+            ->get(route('arsip.seluruh', ['jenis_surat_id' => 999999]))
+            ->assertRedirect(route('arsip.seluruh'))
+            ->assertSessionHasErrors('jenis_surat_id');
+    }
+
+    public function test_reply_attachment_size_formats_and_history_access_are_validated(): void
+    {
+        Storage::fake('public');
+        [$borrower, $chair, $superadmin] = $this->loanActors();
+        $peminjaman = $this->createWaitingLoan($borrower, 'Lampiran Uji');
+        $peminjaman->update(['status' => 'disetujui']);
+
+        $oversized = $this->actingAs($superadmin)->post(
+            route('superadmin.peminjaman.balasan.store', $peminjaman),
+            [
+                'isi_balasan' => 'Lampiran terlalu besar',
+                'lampiran_balasan' => UploadedFile::fake()->create('lampiran.pdf', 5121, 'application/pdf'),
+            ]
+        );
+        $oversized->assertSessionHasErrors('lampiran_balasan');
+        $this->assertSame(0, $peminjaman->balasans()->count());
+
+        $pdfReply = $this->actingAs($superadmin)->post(
+            route('superadmin.peminjaman.balasan.store', $peminjaman),
+            [
+                'isi_balasan' => 'Lampiran PDF',
+                'lampiran_balasan' => UploadedFile::fake()->create('lampiran.pdf', 5120, 'application/pdf'),
+            ]
+        );
+        $pdfReply->assertRedirect();
+        $pdfBalasan = $peminjaman->fresh()->balasans()->firstOrFail();
+        $this->assertNotNull($pdfBalasan->attachment_path);
+        Storage::disk('public')->assertExists($pdfBalasan->attachment_path);
+
+        $jpgReply = $this->actingAs($superadmin)->post(
+            route('superadmin.peminjaman.balasan.store', $peminjaman),
+            [
+                'isi_balasan' => 'Lampiran JPG',
+                'lampiran_balasan' => UploadedFile::fake()->create('lampiran.jpg', 100, 'image/jpeg'),
+            ]
+        );
+        $jpgReply->assertRedirect();
+        $jpgBalasan = $peminjaman->fresh()->balasans()->where('isi_balasan', 'Lampiran JPG')->firstOrFail();
+        $this->assertNotNull($jpgBalasan->attachment_path);
+        Storage::disk('public')->assertExists($jpgBalasan->attachment_path);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.peminjaman.balasan.file', [$peminjaman, $jpgBalasan]))
+            ->assertOk();
     }
 
     public function test_superuser_sidebar_uses_full_labels_without_team_icons(): void
@@ -1146,7 +1542,12 @@ class PeminjamanWorkflowTest extends TestCase
 
         DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'Surat Dinas']);
         DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'Biasa']);
-        DB::table('klasifikasi_arsips')->insert(['id' => 1, 'kode' => 'KL-01', 'judul' => 'Umum']);
+        DB::table('klasifikasi_arsips')->insert([
+            'id' => 1,
+            'kode' => 'KL-01',
+            'judul' => 'Umum',
+            'masa_aktif_tahun' => 5,
+        ]);
 
         return [$admin, $ketua, $superadmin];
     }

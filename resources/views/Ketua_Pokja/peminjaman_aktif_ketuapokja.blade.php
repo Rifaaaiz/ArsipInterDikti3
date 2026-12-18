@@ -436,5 +436,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

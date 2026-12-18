@@ -102,6 +102,12 @@ class Peminjaman extends Model
             ->whereDate('tanggal_selesai', '>=', now()->toDateString());
     }
 
+    public function hasAvailableReplyAttachment(): bool
+    {
+        return $this->tanggal_selesai !== null
+            && $this->tanggal_selesai->toDateString() >= now()->toDateString();
+    }
+
     public function getDisplayStatusAttribute(): string
     {
         $status = strtolower((string) ($this->status ?? ''));

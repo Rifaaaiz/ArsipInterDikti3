@@ -78,7 +78,7 @@
                             <li class="rounded-lg bg-slate-50 px-4 py-3 text-sm">
                                 <p class="font-semibold text-slate-800">{{ $balasan->user?->name ?? 'Pengguna' }} · {{ $balasan->user?->role?->name ?? 'Pengguna' }} · {{ $balasan->created_at?->format('d/m/Y H:i') ?? '-' }}</p>
                                 <p class="mt-1 whitespace-pre-line text-slate-700">{{ $balasan->isi_balasan }}</p>
-                                @if ($balasan->attachment_path)
+                                @if ($balasan->attachment_path && $peminjaman->hasAvailableReplyAttachment())
                                     <a href="{{ route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasan]) }}" class="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-800">Lihat lampiran balasan</a>
                                 @endif
                             </li>
@@ -88,7 +88,10 @@
             @endif
 
             @if ($peminjaman->file_pengajuan)
-                <a href="{{ route('pokja.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Lihat File Pengajuan</a>
+                <section class="mt-6 border-t border-slate-200 pt-5">
+                    <h2 class="mb-3 text-sm font-bold text-slate-900">File Pengajuan</h2>
+                    <a href="{{ route('pokja.peminjaman.file', $peminjaman) }}" target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Lihat File</a>
+                </section>
             @endif
 
             @if ($peminjaman->validations->isNotEmpty())

@@ -1,3 +1,14 @@
+@php
+    $isKetuaPokja = $isKetuaPokja ?? false;
+    $dashboardUrl = $isKetuaPokja ? route('ketua.dashboard') : url('/dashboard-pokja');
+    $ajukanUrl = $isKetuaPokja ? route('ketua.ajukan') : route('peminjaman.ajukan');
+    $uploadUrl = $isKetuaPokja ? route('ketua.upload') : route('arsip.index');
+    $profileUrl = $isKetuaPokja ? url('/ketua-pokja/profil') : url('/dashboard-pokja/profil');
+    $historyUrl = $isKetuaPokja ? route('ketua.history') : route('pokja.history');
+    $archivesUrl = $isKetuaPokja ? route('ketua.arsip.seluruh') : route('arsip.seluruh');
+    $peminjamanFormUrl = $isKetuaPokja ? route('ketua.peminjaman.form') : route('peminjaman.form');
+    $peminjamanHistoryUrl = $isKetuaPokja ? route('ketua.riwayat.peminjaman') : route('peminjaman.riwayat');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -22,7 +33,7 @@
             
             <!-- Menu -->
             <nav class="px-4 space-y-1">
-                <a href="/dashboard-pokja" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white hover:bg-gray-800 rounded-lg transition">
+                <a href="{{ $dashboardUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white hover:bg-gray-800 rounded-lg transition">
                         <svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                             <polyline stroke-linecap="round" stroke-linejoin="round" points="9 22 9 12 15 12 15 22"></polyline>
@@ -41,19 +52,19 @@
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
                         <div class="flex flex-col gap-1 pt-1 pb-2">
                             <!-- Menu Aktif (Biru Solid) - Padding kiri pl-11 agar teks sejajar, tanpa margin luar -->
-                            <a href="/dashboard-pokja/ajukan" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
-                            <a href="/dashboard-pokja/upload" class="block pl-11 py-2 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
+                            <a href="{{ $ajukanUrl }}" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
+                            <a href="{{ $uploadUrl }}" class="block pl-11 py-2 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
 
-                 <a href="/dashboard-pokja/profil" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
+                 <a href="{{ $profileUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-user"></i> Profil
                 </a>
-                <a href="/dashboard-pokja/history" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
+                <a href="{{ $historyUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
                     <i class="fa-regular fa-clock"></i> History
                 </a>
-                <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
+                <a href="{{ $archivesUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
                     <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition">
@@ -81,7 +92,7 @@
                 <button class="flex-1 flex items-center justify-center gap-2 bg-transparent border border-blue-600 text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition shadow-sm">
                     Download Template <i class="fa-solid fa-arrow-down ml-1 text-sm"></i>
                 </button>
-                <a href="{{ route('peminjaman.form') }}" class="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition shadow-sm">
+                <a href="{{ $peminjamanFormUrl }}" class="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition shadow-sm">
                     Ajukan Peminjaman <i class="fa-solid fa-arrow-right ml-1 text-sm"></i>
                 </a>
             </div>
@@ -161,7 +172,7 @@
                                     @endif
                                 </td>
                                 <td class="py-4 px-6 text-sm">
-                                    <button type="button" data-detail-url="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-700 transition">Lihat</button>
+                                    <button type="button" data-detail-url="{{ route($isKetuaPokja ? 'ketua.peminjaman.detail' : 'pokja.peminjaman.aktif.detail', $peminjaman) }}" class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-700 transition">Lihat</button>
                                 </td>
                             </tr>
                         @empty
@@ -178,7 +189,7 @@
                 
                 <!-- Link Lihat Semua -->
                 <div class="p-4 border-t border-gray-200 text-center">
-                    <a href="/dashboard-pokja/riwayat-peminjaman-terakhir-pokja" class="text-blue-600 text-sm font-semibold hover:underline">Lihat Semua</a>
+                    <a href="{{ $peminjamanHistoryUrl }}" class="text-blue-600 text-sm font-semibold hover:underline">Lihat Semua</a>
                 </div>
             </div>
 

@@ -207,6 +207,7 @@ class PeminjamanApprovalController extends Controller
         ], [
             'file_arsip.max' => 'Ukuran file maksimal 5 MB.',
             'pokja_id.required' => 'Arsip tujuan / kelompok kerja wajib dipilih.',
+            'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
         ]);
 
         $file = $request->file('file_arsip');

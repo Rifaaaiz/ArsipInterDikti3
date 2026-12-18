@@ -48,7 +48,7 @@
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
                         <div class="flex flex-col gap-2 pt-1 pb-2">
                             <a href="/dashboard-pokja/ajukan" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Ajukan Peminjaman</a>
-                            <a href="/dashboard-pokja/upload" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>
+                            <a href="/dashboard-pokja/upload" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
@@ -87,7 +87,7 @@
         <!-- KONTEN UTAMA -->
         <div class="box-border w-full min-w-0 max-w-none px-5 pb-10 sm:px-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="{{ route('peminjaman.ajukan') }}" aria-label="Kembali ke Pengajuan Peminjaman" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                <a href="{{ route('arsip.index') }}" aria-label="Kembali ke Upload Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                     <x-back-icon />
                 </a>
                 <h2 class="text-2xl font-bold text-black">Riwayat Arsip Terakhir</h2>
@@ -220,9 +220,19 @@
                                 </td>
                                 <td class="px-6 py-3.5">
                                     @if ($arsip->file_path)
-                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($arsip->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                        <button type="button" data-archive-detail-button
+                                            data-name="{{ $arsip->nama_arsip ?? '-' }}"
+                                            data-applicant="{{ $arsip->applicant_label }}"
+                                            data-number="{{ $arsip->nomor_dokumen ?: '-' }}"
+                                            data-type="{{ $arsip->kategori?->name ?? '-' }}"
+                                            data-nature="{{ $arsip->sifatSurat?->name ?? '-' }}"
+                                            data-classification="{{ $arsip->klasifikasiArsip?->kode ?? '-' }}"
+                                            data-uploaded="{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}"
+                                            data-status="{{ $status }}"
+                                            data-file-url="{{ route('pokja.arsip.history.file', $arsip->id) }}"
+                                            class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700" aria-haspopup="dialog">
                                             Lihat
-                                        </a>
+                                        </button>
                                     @else
                                         <span class="text-xs text-gray-400">File tidak tersedia</span>
                                     @endif
@@ -251,6 +261,32 @@
         </div>
     </main>
 
+    <div id="archive-detail-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-archive-detail-panel role="dialog" aria-modal="true" aria-labelledby="archive-detail-title" class="flex max-h-[90vh] w-full max-w-2xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="archive-detail-title" class="text-lg font-bold text-slate-900">Detail Arsip</h2>
+                <button type="button" data-archive-detail-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <dl class="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2 sm:p-6">
+                <div><dt class="text-sm font-medium text-slate-500">Nama Arsip</dt><dd data-archive-name class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Diajukan Oleh</dt><dd data-archive-applicant class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Nomor Dokumen</dt><dd data-archive-number class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Jenis Surat</dt><dd data-archive-type class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Sifat Surat</dt><dd data-archive-nature class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Kode Klasifikasi</dt><dd data-archive-classification class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Tanggal Upload</dt><dd data-archive-uploaded class="mt-1 text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Status</dt><dd data-archive-status class="mt-1 text-sm font-semibold text-slate-800"></dd></div>
+            </dl>
+            <section class="border-t border-slate-200 px-5 py-5 sm:px-6">
+                <h2 class="mb-3 text-sm font-bold text-slate-900">File Arsip</h2>
+                <a data-archive-file-link target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Lihat File</a>
+            </section>
+            <footer class="flex justify-end gap-3 border-t border-slate-200 px-5 py-3">
+                <button type="button" data-archive-detail-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
+
     <script>
         function toggleMenuArsip() {
             const submenu = document.getElementById('submenu-arsip');
@@ -260,6 +296,54 @@
             submenu.classList.toggle('max-h-40');
             ikonPanah.classList.toggle('rotate-180');
         }
+
+        const archiveDetailModal = document.getElementById('archive-detail-modal');
+        const archiveDetailPanel = archiveDetailModal.querySelector('[data-archive-detail-panel]');
+        let archiveDetailOpener = null;
+
+        function closeArchiveDetailModal() {
+            archiveDetailModal.classList.add('hidden', 'opacity-0');
+            archiveDetailModal.classList.remove('flex');
+            archiveDetailModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('overflow-hidden');
+            archiveDetailOpener?.focus();
+        }
+
+        document.querySelectorAll('[data-archive-detail-button]').forEach((button) => {
+            button.addEventListener('click', () => {
+                archiveDetailOpener = button;
+                archiveDetailModal.querySelector('[data-archive-name]').textContent = button.dataset.name;
+                archiveDetailModal.querySelector('[data-archive-applicant]').textContent = button.dataset.applicant;
+                archiveDetailModal.querySelector('[data-archive-number]').textContent = button.dataset.number;
+                archiveDetailModal.querySelector('[data-archive-type]').textContent = button.dataset.type;
+                archiveDetailModal.querySelector('[data-archive-nature]').textContent = button.dataset.nature;
+                archiveDetailModal.querySelector('[data-archive-classification]').textContent = button.dataset.classification;
+                archiveDetailModal.querySelector('[data-archive-uploaded]').textContent = button.dataset.uploaded;
+                archiveDetailModal.querySelector('[data-archive-status]').textContent = button.dataset.status;
+                archiveDetailModal.querySelector('[data-archive-file-link]').href = button.dataset.fileUrl;
+                archiveDetailModal.classList.remove('hidden');
+                archiveDetailModal.classList.add('flex');
+                archiveDetailModal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('overflow-hidden');
+                archiveDetailModal.querySelector('[data-archive-detail-close]').focus();
+                requestAnimationFrame(() => {
+                    archiveDetailModal.classList.remove('opacity-0');
+                    archiveDetailPanel.classList.remove('translate-y-2', 'scale-[.98]');
+                });
+            });
+        });
+
+        archiveDetailModal.querySelectorAll('[data-archive-detail-close]').forEach((button) => {
+            button.addEventListener('click', closeArchiveDetailModal);
+        });
+        archiveDetailModal.addEventListener('click', (event) => {
+            if (event.target === archiveDetailModal) closeArchiveDetailModal();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !archiveDetailModal.classList.contains('hidden')) {
+                closeArchiveDetailModal();
+            }
+        });
 
         const klasifikasiRoot = document.querySelector('[data-klasifikasi-root]');
         const klasifikasiModal = klasifikasiRoot?.querySelector('[data-klasifikasi-modal]');
@@ -420,5 +504,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

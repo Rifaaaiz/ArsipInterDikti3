@@ -11,7 +11,11 @@
     @php
         $isKetua = auth()->user()?->role?->slug === 'ketua_pokja';
         $notificationOpenRoute = $isKetua ? 'ketua.notifications.open' : 'user.notifications.open';
+        $notificationMarkAllReadRoute = $isKetua ? 'ketua.notifications.read-all' : 'user.notifications.read-all';
         $backUrl = $isKetua ? route('ketua.dashboard') : url('/dashboard-pokja');
+        $notificationGroups = $notifications->getCollection()->groupBy(
+            fn ($notification) => $notification->created_at?->toDateString() ?? 'unknown'
+        );
     @endphp
     <aside data-role-sidebar class="fixed left-0 top-0 flex min-h-screen w-64 flex-col justify-between bg-[#0a1120] text-white">
         <div>
@@ -83,27 +87,43 @@
             </header>
 
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-200 px-5 py-4 sm:px-6">
-                    <p class="text-sm text-slate-500">Notifikasi terbaru untuk akun Anda.</p>
-                </div>
-
                 <div class="divide-y divide-slate-100">
-                    @forelse ($notifications as $notification)
-                        <form method="POST" action="{{ route($notificationOpenRoute, $notification->id) }}">
-                            @csrf
-                            <button type="submit" class="flex w-full items-start gap-4 px-5 py-4 text-left transition hover:bg-slate-50 sm:px-6 {{ $notification->read_at ? 'bg-white' : 'bg-blue-50/60' }}">
-                                <span class="min-w-0 flex-1">
-                                    <span class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="font-semibold text-slate-900">{{ $notification->data['title'] ?? 'Notifikasi' }}</span>
-                                        <span class="text-xs text-slate-400">{{ $notification->created_at?->format('d/m/Y H:i') }}</span>
+                    @forelse ($notificationGroups as $notificationDate => $groupNotifications)
+                        @php
+                            $groupCreatedAt = $groupNotifications->first()?->created_at;
+                            $groupLabel = $notificationDate === now()->toDateString()
+                                ? 'Hari ini'
+                                : ($groupCreatedAt?->locale('id')->translatedFormat('d M Y') ?? 'Tanggal tidak tersedia');
+                        @endphp
+                        <div class="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
+                            <h2 class="text-lg font-bold text-slate-800">{{ $groupLabel }}</h2>
+                            @if ($loop->first && $unreadNotificationCount > 0)
+                                <form method="POST" action="{{ route($notificationMarkAllReadRoute) }}">
+                                    @csrf
+                                    <button type="submit" class="shrink-0 text-sm font-semibold text-blue-700 transition hover:text-blue-800">Tandai semua dibaca</button>
+                                </form>
+                            @endif
+                        </div>
+                        @foreach ($groupNotifications as $notification)
+                            <form method="POST" action="{{ route($notificationOpenRoute, $notification->id) }}">
+                                @csrf
+                                <button type="submit" class="flex w-full items-center gap-5 px-5 py-5 text-left transition hover:bg-slate-50 sm:px-6 {{ $notification->read_at ? 'bg-white' : 'bg-blue-50/50' }}">
+                                    <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                                        <i class="fa-regular fa-bell text-lg" aria-hidden="true"></i>
                                     </span>
-                                    <span class="mt-1 block text-sm leading-6 text-slate-600">{{ $notification->data['message'] ?? '' }}</span>
-                                    @unless ($notification->read_at)
-                                        <span class="mt-2 inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">Belum dibaca</span>
-                                    @endunless
-                                </span>
-                            </button>
-                        </form>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-sm font-semibold text-slate-900">{{ $notification->data['title'] ?? 'Notifikasi' }}</span>
+                                        <span class="mt-1 block text-sm leading-6 text-slate-600">{{ $notification->data['message'] ?? '' }}</span>
+                                    </span>
+                                    <span class="flex shrink-0 flex-col items-end gap-2">
+                                        <time class="text-xs text-slate-400">{{ $notification->created_at?->locale('id')->translatedFormat('d M') ?? '-' }}</time>
+                                        <span class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700">
+                                            Lihat detail <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                                        </span>
+                                    </span>
+                                </button>
+                            </form>
+                        @endforeach
                     @empty
                         <p class="px-6 py-12 text-center text-sm text-slate-500">Belum ada notifikasi.</p>
                     @endforelse

@@ -125,10 +125,10 @@ ta<!DOCTYPE html>
                     <div class="mt-4">
                         <label for="lampiran_balasan" class="mb-2 block text-sm font-semibold text-gray-700">Lampiran Balasan <span class="font-normal text-gray-500">(opsional)</span></label>
                         <label for="lampiran_balasan" class="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-blue-400 bg-[#f8f9fa] px-5 py-6 text-center transition hover:bg-blue-50">
-                            <input id="lampiran_balasan" name="lampiran_balasan" type="file" accept=".pdf,.doc,.docx,.zip,.rar" class="sr-only">
+                            <input id="lampiran_balasan" name="lampiran_balasan" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.zip,.rar" class="sr-only">
                             <i class="fa-solid fa-cloud-arrow-up mb-3 text-3xl text-blue-600" aria-hidden="true"></i>
                             <span id="file-name" class="font-bold text-blue-700">Select File</span>
-                            <span class="mt-2 text-sm text-gray-600">Upload File Kearsipan Disini (PDF, DOC, DOCX, ZIP, RAR - Maks 5 Mb)</span>
+                            <span class="mt-2 text-sm text-gray-600">Upload Lampiran (JPG, JPEG, PNG, GIF, WEBP, PDF, DOC, DOCX, ZIP, RAR - Maks 5 MB)</span>
                             <span id="file-error" class="mt-1 text-xs text-red-600" aria-live="polite"></span>
                         </label>
                         <p class="mt-2 text-xs text-gray-500">Maximal upload file 5 MB. (Jika Lebih Bisa Di Kompres Filenya Terlebih Dahulu)</p>
@@ -152,7 +152,7 @@ ta<!DOCTYPE html>
                                 </div>
                                 <p class="whitespace-pre-line text-sm text-gray-700">{{ $balasan->isi_balasan }}</p>
                                 @if ($balasan->attachment_path)
-                                    <a href="{{ asset('storage/' . $balasan->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                    <a href="{{ route('superadmin.peminjaman.balasan.file', [$peminjaman, $balasan]) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
                                         <i class="fa-solid fa-paperclip" aria-hidden="true"></i>Lihat / unduh lampiran
                                     </a>
                                 @endif
@@ -182,9 +182,18 @@ ta<!DOCTYPE html>
             const error = document.getElementById('file-error');
             const form = input?.closest('form');
             const maxSize = 5 * 1024 * 1024;
+            const allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'zip', 'rar'];
             const validate = () => {
                 const file = input?.files?.[0];
-                if (!file || file.size <= maxSize) { error.textContent = ''; if (file) fileName.textContent = file.name; return true; }
+                if (!file) { error.textContent = ''; fileName.textContent = 'Select File'; return true; }
+                const extension = file.name.split('.').pop()?.toLowerCase();
+                if (!allowedExtensions.includes(extension)) {
+                    input.value = '';
+                    fileName.textContent = 'Select File';
+                    error.textContent = 'Format lampiran tidak didukung.';
+                    return false;
+                }
+                if (file.size <= maxSize) { error.textContent = ''; fileName.textContent = file.name; return true; }
                 input.value = ''; fileName.textContent = 'Select File'; error.textContent = 'Ukuran file maksimal 5 MB.'; return false;
             };
             input?.addEventListener('change', validate);

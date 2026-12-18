@@ -143,7 +143,11 @@ ta<!DOCTYPE html>
                                 </div>
                                 <p class="whitespace-pre-line text-sm text-gray-700">{{ $balasan->isi_balasan }}</p>
                                 @if ($balasan->attachment_path)
-                                    <a href="{{ asset('storage/' . $balasan->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                    @if ($isPeminjaman)
+                                        <a href="{{ route('superadmin.peminjaman.balasan.file', [$peminjaman, $balasan]) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                    @else
+                                        <a href="{{ asset('storage/' . $balasan->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                    @endif
                                         <i class="fa-solid fa-paperclip" aria-hidden="true"></i>Lihat / unduh lampiran
                                     </a>
                                 @endif
@@ -166,5 +170,39 @@ ta<!DOCTYPE html>
             </div>
         </section>
     </main>
+    <script>
+        (() => {
+            const input = document.getElementById('lampiran_balasan');
+            const form = input?.closest('form');
+            const maxSize = 5 * 1024 * 1024;
+            const allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx'];
+
+            const validate = () => {
+                const file = input?.files?.[0];
+                if (!file) return true;
+
+                const extension = file.name.split('.').pop()?.toLowerCase();
+                if (!allowedExtensions.includes(extension)) {
+                    input.value = '';
+                    input.setCustomValidity('Format lampiran tidak didukung.');
+                    input.reportValidity();
+                    return false;
+                }
+                if (file.size > maxSize) {
+                    input.value = '';
+                    input.setCustomValidity('Ukuran lampiran maksimal 5 MB.');
+                    input.reportValidity();
+                    return false;
+                }
+                input.setCustomValidity('');
+                return true;
+            };
+
+            input?.addEventListener('change', validate);
+            form?.addEventListener('submit', (event) => {
+                if (!validate()) event.preventDefault();
+            });
+        })();
+    </script>
 </body>
 </html>

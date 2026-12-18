@@ -65,10 +65,10 @@
     <main class="flex-1 ml-64 flex flex-col min-h-screen">
 
         <div class="p-8">
-            <header class="mb-5 flex justify-end">
+        <header class="mb-6 flex items-center justify-between gap-4">
+            <h2 class="text-2xl font-bold">Dashboard User</h2>
                 <x-notification-bell />
             </header>
-            <h2 class="text-2xl font-bold mb-6">Dashboard User</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <a href="/dashboard-pokja/history" class="block bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition group">
@@ -125,7 +125,7 @@
                                     $peminjamanTerbaru = $arsip->latestPeminjaman;
                                     $statusArsip = $peminjamanTerbaru?->display_status ?? ucfirst((string) ($arsip->status ?? 'Tidak diketahui'));
                                     $statusClass = match (strtolower($statusArsip)) {
-                                        'aktif' => 'bg-emerald-100 text-emerald-700',
+                                        'aktif' => 'text-blue-600',
                                         'diterima', 'disetujui' => 'bg-blue-100 text-blue-700',
                                         'selesai', 'dikembalikan' => 'bg-slate-100 text-slate-700',
                                         'ditolak', 'dihapus' => 'bg-red-600 text-white',
@@ -140,13 +140,27 @@
                                     <td class="py-3 px-6 text-sm text-slate-600">{{ $arsip->klasifikasiArsip?->kode ?? '-' }}</td>
                                     <td class="py-3 px-6 text-sm text-slate-600">{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}</td>
                                     <td class="py-3 px-6 text-sm">
-                                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">{{ $statusArsip }}</span>
+                                        @if (strtolower($statusArsip) === 'aktif')
+                                            <span class="font-semibold {{ $statusClass }}">{{ $statusArsip }}</span>
+                                        @else
+                                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">{{ $statusArsip }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 px-6">
-                                        @php
-                                            $lihatUrl = $arsip->file_path ? Storage::disk('public')->url($arsip->file_path) : '#';
-                                        @endphp
-                                        <a href="{{ $lihatUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-blue-700 transition {{ $arsip->file_path ? '' : 'pointer-events-none opacity-60' }}">Lihat</a>
+                                        @if ($arsip->file_path)
+                                            <button type="button" data-dashboard-archive-view
+                                                data-name="{{ $arsip->nama_arsip ?? '-' }}"
+                                                data-number="{{ $arsip->nomor_dokumen ?: '-' }}"
+                                                data-type="{{ $arsip->kategori?->name ?? '-' }}"
+                                                data-nature="{{ $arsip->sifatSurat?->name ?? '-' }}"
+                                                data-classification="{{ $arsip->klasifikasiArsip?->kode ?? '-' }}"
+                                                data-uploaded="{{ $arsip->created_at?->format('d/m/Y') ?? '-' }}"
+                                                data-status="{{ $statusArsip }}"
+                                                data-file-url="{{ route('pokja.arsip.history.file', $arsip->id) }}"
+                                                class="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700">Lihat</button>
+                                        @else
+                                            <button type="button" disabled class="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white opacity-60">Lihat</button>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
@@ -167,6 +181,31 @@
         </div>
     </main>
 
+    <div id="dashboard-archive-detail-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-dashboard-archive-panel role="dialog" aria-modal="true" aria-labelledby="dashboard-archive-detail-title" class="flex max-h-[90vh] w-full max-w-2xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="dashboard-archive-detail-title" class="text-lg font-bold text-slate-900">Detail Arsip</h2>
+                <button type="button" data-dashboard-archive-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <dl class="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:grid-cols-2 sm:p-6">
+                <div><dt class="text-sm font-medium text-slate-500">Nama Arsip</dt><dd data-dashboard-archive-name class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Nomor Dokumen</dt><dd data-dashboard-archive-number class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Jenis Surat</dt><dd data-dashboard-archive-type class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Sifat Surat</dt><dd data-dashboard-archive-nature class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Kode Klasifikasi</dt><dd data-dashboard-archive-classification class="mt-1 break-words text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Tanggal Upload</dt><dd data-dashboard-archive-uploaded class="mt-1 text-sm text-slate-800"></dd></div>
+                <div><dt class="text-sm font-medium text-slate-500">Status</dt><dd data-dashboard-archive-status class="mt-1 text-sm font-semibold text-slate-800"></dd></div>
+            </dl>
+            <section class="border-t border-slate-200 px-5 py-5 sm:px-6">
+                <h2 class="mb-3 text-sm font-bold text-slate-900">File Arsip</h2>
+                <a data-dashboard-archive-file target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Lihat File</a>
+            </section>
+            <footer class="flex justify-end gap-3 border-t border-slate-200 px-5 py-3">
+                <button type="button" data-dashboard-archive-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
+
     <script>
         function toggleMenuArsip() {
             const submenu = document.getElementById('submenu-arsip');
@@ -182,6 +221,53 @@
                 ikonPanah.classList.remove('rotate-90');
             }
         }
+
+        const dashboardArchiveModal = document.getElementById('dashboard-archive-detail-modal');
+        const dashboardArchivePanel = dashboardArchiveModal.querySelector('[data-dashboard-archive-panel]');
+        let dashboardArchiveOpener = null;
+
+        function closeDashboardArchiveModal() {
+            dashboardArchiveModal.classList.add('hidden', 'opacity-0');
+            dashboardArchiveModal.classList.remove('flex');
+            dashboardArchiveModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('overflow-hidden');
+            dashboardArchiveOpener?.focus();
+        }
+
+        document.querySelectorAll('[data-dashboard-archive-view]').forEach((button) => {
+            button.addEventListener('click', () => {
+                dashboardArchiveOpener = button;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-name]').textContent = button.dataset.name;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-number]').textContent = button.dataset.number;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-type]').textContent = button.dataset.type;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-nature]').textContent = button.dataset.nature;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-classification]').textContent = button.dataset.classification;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-uploaded]').textContent = button.dataset.uploaded;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-status]').textContent = button.dataset.status;
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-file]').href = button.dataset.fileUrl;
+                dashboardArchiveModal.classList.remove('hidden');
+                dashboardArchiveModal.classList.add('flex');
+                dashboardArchiveModal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('overflow-hidden');
+                dashboardArchiveModal.querySelector('[data-dashboard-archive-close]').focus();
+                requestAnimationFrame(() => {
+                    dashboardArchiveModal.classList.remove('opacity-0');
+                    dashboardArchivePanel.classList.remove('translate-y-2', 'scale-[.98]');
+                });
+            });
+        });
+
+        dashboardArchiveModal.querySelectorAll('[data-dashboard-archive-close]').forEach((button) => {
+            button.addEventListener('click', closeDashboardArchiveModal);
+        });
+        dashboardArchiveModal.addEventListener('click', (event) => {
+            if (event.target === dashboardArchiveModal) closeDashboardArchiveModal();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !dashboardArchiveModal.classList.contains('hidden')) {
+                closeDashboardArchiveModal();
+            }
+        });
     </script>
     <x-logout-confirmation />
 </body>

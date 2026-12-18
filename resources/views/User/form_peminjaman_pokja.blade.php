@@ -43,9 +43,9 @@
                     </button>
 
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
-                        <div class="flex flex-col gap-2 pt-1 pb-2">
-                            <a href="{{ route($isKetuaPokja ? 'ketua.ajukan' : 'peminjaman.ajukan') }}" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
-                            <a href="{{ route($isKetuaPokja ? 'ketua.upload' : 'arsip.index') }}" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
+                        <div class="flex flex-col gap-1 pt-1 pb-2">
+                            <a href="{{ route($isKetuaPokja ? 'ketua.ajukan' : 'peminjaman.ajukan') }}" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
+                            <a href="{{ route($isKetuaPokja ? 'ketua.upload' : 'arsip.index') }}" class="block pl-11 py-2 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
@@ -97,7 +97,7 @@
                 @endif
 
                 <div class="mb-6">
-                    <label for="nama_surat" class="block text-sm font-bold text-black mb-2">Nama Surat</label>
+                    <label for="nama_surat" class="block text-sm font-bold text-black mb-2">Nama Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                     <input
                         type="text"
                         id="nama_surat"
@@ -113,13 +113,14 @@
                 </div>
 
                 <div class="mb-6">
-                    <label for="nomor_dokumen" class="block text-sm font-bold text-black mb-2">Nomor Dokumen</label>
+                    <label for="nomor_dokumen" class="block text-sm font-bold text-black mb-2">Nomor Dokumen <span class="text-red-600" aria-hidden="true">*</span></label>
                     <input
                         type="text"
                         id="nomor_dokumen"
                         name="nomor_dokumen"
                         value="{{ old('nomor_dokumen') }}"
                         placeholder="Masukkan nomor dokumen"
+                        maxlength="255"
                         class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     >
                     @error('nomor_dokumen')
@@ -129,7 +130,7 @@
 
                 <div class="mb-6 grid grid-cols-1 gap-6 md:grid-cols-4">
                     <div>
-                        <label for="kategori_id" class="block text-sm font-bold text-black mb-2">Jenis Surat</label>
+                        <label for="kategori_id" class="block text-sm font-bold text-black mb-2">Jenis Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                         <select id="kategori_id" name="kategori_id" required class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                             <option value="">Pilih Kategori Surat</option>
                             @foreach ($kategoris as $kategori)
@@ -144,7 +145,7 @@
                     </div>
 
                     <div>
-                        <label for="sifat_surat_id" class="block text-sm font-bold text-black mb-2">Sifat Surat</label>
+                        <label for="sifat_surat_id" class="block text-sm font-bold text-black mb-2">Sifat Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                         <select id="sifat_surat_id" name="sifat_surat_id" class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                             <option value="">Pilih Sifat Surat</option>
                             @foreach ($sifatSurats as $sifatSurat)
@@ -157,7 +158,7 @@
                     </div>
 
                     <div>
-                        <label for="tanggal_mulai" class="block text-sm font-bold text-black mb-2">Tanggal Mulai</label>
+                        <label for="tanggal_mulai" class="block text-sm font-bold text-black mb-2">Tanggal Mulai <span class="text-red-600" aria-hidden="true">*</span></label>
                         <input id="tanggal_mulai" type="date" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}" required class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                         @error('tanggal_mulai')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -165,7 +166,7 @@
                     </div>
 
                     <div>
-                        <label for="tanggal_selesai" class="block text-sm font-bold text-black mb-2">Tanggal Selesai</label>
+                        <label for="tanggal_selesai" class="block text-sm font-bold text-black mb-2">Tanggal Selesai <span class="text-red-600" aria-hidden="true">*</span></label>
                         <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" required class="w-full h-12 border border-gray-300 bg-white rounded-md px-4 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                         @error('tanggal_selesai')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -174,7 +175,7 @@
                 </div>
 
                 <div class="mb-6">
-                    <label class="block text-sm font-bold text-black mb-2">Kode Klasifikasi</label>
+                    <label class="block text-sm font-bold text-black mb-2">Kode Klasifikasi <span class="text-red-600" aria-hidden="true">*</span></label>
                     @php
                         $selectedKlasifikasi = $klasifikasis->first(fn ($item) => (string) $item->id === (string) old('klasifikasi_arsip_id', ''));
                     @endphp
@@ -221,7 +222,7 @@
                 </div>
 
                 <div class="mb-6">
-                    <label for="keterangan" class="block text-sm font-bold text-black mb-2">Keterangan</label>
+                    <label for="keterangan" class="block text-sm font-bold text-black mb-2">Keterangan <span class="text-red-600" aria-hidden="true">*</span></label>
                     <textarea
                         id="keterangan"
                         name="keterangan"
@@ -236,6 +237,7 @@
                 </div>
 
                 <div class="mb-8">
+                    <label for="file_pengajuan" class="mb-2 block text-sm font-bold text-black">File Pengajuan <span class="text-red-600" aria-hidden="true">*</span></label>
                     <div id="file-drop-box" class="relative w-full h-48 border border-blue-400 bg-[#f8f9fa] rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-blue-50 transition overflow-hidden">
                         <input type="file" id="file_pengajuan" name="file_pengajuan" accept=".pdf,.doc,.docx,.zip,.rar" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" aria-label="Upload file pengajuan peminjaman">
                         <div class="z-0 text-center px-4">
@@ -315,6 +317,11 @@
                 fileDropSubtext.textContent = 'Format yang diizinkan: PDF, DOC, DOCX, ZIP, RAR (maksimal 5 MB)';
                 fileDropMeta.classList.add('hidden');
                 alert('Ukuran file maksimal 5 MB.');
+                return;
+            }
+
+            if (!window.confirm('Apakah Anda yakin untuk mengajukan peminjaman ini?')) {
+                event.preventDefault();
                 return;
             }
 

@@ -1,3 +1,13 @@
+@php
+    $isKetuaPokja = $isKetuaPokja ?? (auth()->user()?->role?->slug === 'ketua_pokja');
+    $dashboardUrl = $isKetuaPokja ? route('ketua.dashboard') : url('/dashboard-pokja');
+    $ajukanUrl = $isKetuaPokja ? route('ketua.ajukan') : route('peminjaman.ajukan');
+    $uploadUrl = $isKetuaPokja ? route('ketua.upload') : route('arsip.index');
+    $profileUrl = $isKetuaPokja ? url('/ketua-pokja/profil') : url('/dashboard-pokja/profil');
+    $historyUrl = $isKetuaPokja ? route('ketua.history') : route('pokja.history');
+    $archivesUrl = $isKetuaPokja ? route('ketua.arsip.seluruh') : route('arsip.seluruh');
+    $uploadStoreUrl = $isKetuaPokja ? route('ketua.arsip.store') : route('arsip.store');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -84,7 +94,7 @@
             </div>
 
             <nav class="px-4 space-y-1">
-                <a href="/dashboard-pokja" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white hover:bg-gray-800 rounded-lg transition">
+                <a href="{{ $dashboardUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white hover:bg-gray-800 rounded-lg transition">
                     <svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline stroke-linecap="round" stroke-linejoin="round" points="9 22 9 12 15 12 15 22"></polyline>
@@ -99,19 +109,19 @@
                     </button>
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
                         <div class="flex flex-col gap-2 pt-1 pb-2">
-                            <a href="/dashboard-pokja/ajukan" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Ajukan Peminjaman</a>
-                            <a href="/dashboard-pokja/upload" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>
+                            <a href="{{ $ajukanUrl }}" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Ajukan Peminjaman</a>
+                            <a href="{{ $uploadUrl }}" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
 
-                <a href="/dashboard-pokja/profil" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
+                <a href="{{ $profileUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
                     <i class="fa-regular fa-user"></i> Profil
                 </a>
-                <a href="/dashboard-pokja/history" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
+                <a href="{{ $historyUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
                     <i class="fa-regular fa-clock"></i> History
                 </a>
-                <a href="{{ route('arsip.seluruh') }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
+                <a href="{{ $archivesUrl }}" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 transition hover:text-white">
                     <i class="fa-regular fa-folder-open"></i> Seluruh Arsip
                 </a>
                 <a href="#" class="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-gray-200 hover:text-white transition mt-2">
@@ -131,7 +141,7 @@
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">        
         <div class="box-border w-full min-w-0 max-w-none p-5 sm:p-8">
             <div class="mb-6 flex items-center gap-3">
-                <a href="/dashboard-pokja/upload" aria-label="Kembali ke Upload Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                <a href="{{ $uploadUrl }}" aria-label="Kembali ke Upload Arsip" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                     <x-back-icon />
                 </a>
                 <h2 class="text-4xl font-bold text-black">Upload File Kearsipan</h2>
@@ -143,26 +153,26 @@
                     </div>
                 @endif
 
-                <form id="arsip-upload-form" action="{{ route('arsip.store') }}" method="POST" enctype="multipart/form-data" novalidate>
+                <form id="arsip-upload-form" action="{{ $uploadStoreUrl }}" method="POST" enctype="multipart/form-data" novalidate>
                     @csrf
 
-                    <div class="mb-1">
-                        <label for="nama_arsip" class="block text-sm font-bold text-black mb-1">Nama Surat</label>
+                    <div class="mb-4">
+                        <label for="nama_arsip" class="block text-sm font-bold text-black mb-1">Nama Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                         <input type="text" id="nama_arsip" name="nama_arsip" value="{{ old('nama_arsip') }}" placeholder="Nama Surat" required
                             class="w-full h-10 border border-gray-400 bg-white rounded-md px-3 text-sm text-gray-700 shadow-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                         @error('nama_arsip')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2 md:grid-cols-4 mt-1 mb-2">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-4 mt-0 mb-4">
                         <div class="min-w-0">
-                            <label for="nomor_dokumen" class="block text-sm font-bold text-black mb-1">Nomor Dokumen</label>
+                            <label for="nomor_dokumen" class="block text-sm font-bold text-black mb-1">Nomor Dokumen <span class="text-red-600" aria-hidden="true">*</span></label>
                             <input type="text" id="nomor_dokumen" name="nomor_dokumen" value="{{ old('nomor_dokumen') }}" placeholder="Nomor Dokumen (opsional)" maxlength="255"
                                 class="h-10 w-full rounded-md border border-gray-400 bg-white px-3 text-sm text-gray-700 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100">
                             @error('nomor_dokumen')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                         </div>
 
                         <div class="min-w-0">
-                            <label id="jenis-surat-label" class="block text-sm font-bold text-black mb-1">Jenis Surat</label>
+                            <label id="jenis-surat-label" class="block text-sm font-bold text-black mb-1">Jenis Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                             @php
                                 $jenisValue = (string) old('jenis_surat_id', old('kategori_arsip_id', ''));
                                 $selectedJenis = $jenisSurats->first(fn ($item) => (string) $item->id === $jenisValue);
@@ -188,7 +198,7 @@
                         </div>
 
                         <div class="min-w-0">
-                            <label id="sifat-surat-label" class="block text-sm font-bold text-black mb-1">Sifat Surat</label>
+                            <label id="sifat-surat-label" class="block text-sm font-bold text-black mb-1">Sifat Surat <span class="text-red-600" aria-hidden="true">*</span></label>
                             @php
                                 $sifatValue = (string) old('sifat_surat_id', '');
                                 $selectedSifat = $sifatSurats->first(fn ($item) => (string) $item->id === $sifatValue);
@@ -214,7 +224,7 @@
                         </div>
 
                         <div class="min-w-0">
-                            <label for="tanggal_dokumen" class="block text-sm font-bold text-black mb-1">Tanggal Upload</label>
+                            <label for="tanggal_dokumen" class="block text-sm font-bold text-black mb-1">Tanggal Upload <span class="text-red-600" aria-hidden="true">*</span></label>
                             <div class="relative">
                                 <input type="date" id="tanggal_dokumen" name="tanggal_dokumen" value="{{ old('tanggal_dokumen') }}" required
                                     class="h-10 w-full rounded-md border border-gray-400 bg-white px-3 pr-10 text-sm text-gray-700 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100">
@@ -227,7 +237,7 @@
                     </div>
 
                     <div class="mb-6">
-                    <label class="block text-sm font-bold text-black mb-2">Kode Klasifikasi</label>
+                    <label class="block text-sm font-bold text-black mb-2">Kode Klasifikasi <span class="text-red-600" aria-hidden="true">*</span></label>
                     @php
                         $selectedKlasifikasi = $klasifikasis->first(fn ($item) => (string) $item->id === (string) old('klasifikasi_arsip_id', ''));
                         $formatMasaAktif = static function ($klasifikasi) {
@@ -287,7 +297,7 @@
                             </section>
                         </div>
                     </div>
-                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="min-w-0">
                             <label for="masa-aktif-klasifikasi" class="mb-1 block text-sm font-bold text-black">Masa Aktif</label>
                             <input id="masa-aktif-klasifikasi" type="text" value="{{ $formatMasaAktif($selectedKlasifikasi) }}" placeholder="Pilih Kode Klasifikasi" readonly aria-live="polite"
@@ -305,7 +315,7 @@
                 </div>
 
                     <fieldset class="mb-4">
-                        <legend class="mb-2 block text-sm font-bold text-black">Tanda Tangan</legend>
+                        <legend class="mb-2 block text-sm font-bold text-black">Tanda Tangan <span class="text-red-600" aria-hidden="true">*</span></legend>
                         <div class="flex flex-wrap gap-5">
                             <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
                                 <input type="radio" name="tanda_tangan" value="digital" required @checked(old('tanda_tangan') === 'digital') class="h-4 w-4 accent-blue-600">
@@ -320,14 +330,14 @@
                     </fieldset>
 
                     <div class="mb-4">
-                        <label for="keterangan" class="mb-1 block text-sm font-bold text-black">Keterangan</label>
+                        <label for="keterangan" class="mb-1 block text-sm font-bold text-black">Keterangan <span class="text-red-600" aria-hidden="true">*</span></label>
                         <textarea id="keterangan" name="keterangan" rows="4" placeholder="Keterangan"
                             class="w-full resize-y rounded-md border border-gray-400 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100">{{ old('keterangan') }}</textarea>
                         @error('keterangan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="mb-2">
-                        <label for="file_arsip" class="sr-only">File arsip</label>
+                    <div class="mb-4">
+                        <label for="file_arsip" class="mb-2 block text-sm font-bold text-black">File Arsip <span class="text-red-600" aria-hidden="true">*</span></label>
                         <div id="file-drop-box" class="relative flex min-h-[124px] w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed border-blue-500 bg-transparent px-4 py-5 text-center transition hover:bg-blue-50">
                             <input type="file" id="file_arsip" name="file_arsip" required accept=".pdf,.doc,.docx,.zip,.rar"
                                 class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" aria-describedby="file-drop-subtext">
@@ -595,6 +605,11 @@
             if (!uploadForm.reportValidity() || firstInvalidDropdown) {
                 event.preventDefault();
                 firstInvalidDropdown?.querySelector('[data-dropdown-trigger]').focus();
+                return;
+            }
+
+            if (!window.confirm('Apakah Anda yakin untuk mengupload file arsip ini?')) {
+                event.preventDefault();
             }
         });
 

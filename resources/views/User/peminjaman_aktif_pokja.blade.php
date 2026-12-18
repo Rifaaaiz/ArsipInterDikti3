@@ -73,7 +73,7 @@
     <main class="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         <header class="px-8 py-6 flex items-center justify-between sticky top-0 z-10 bg-[#f4f4f5]">
             <div class="flex items-center gap-4">
-                <a href="/dashboard-pokja" aria-label="Kembali ke Dashboard User" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                <a href="{{ route('peminjaman.ajukan') }}" aria-label="Kembali ke Ajukan Peminjaman" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-black transition hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                     <x-back-icon />
                 </a>
             </div>
@@ -210,7 +210,7 @@
                                     <td class="py-3.5 px-6 text-gray-600">
                                         @if ($balasanSuperadmin)
                                             <p>{{ \Illuminate\Support\Str::limit($balasanSuperadmin->isi_balasan, 80) }}</p>
-                                            @if ($balasanSuperadmin->attachment_path)
+                                            @if ($balasanSuperadmin->attachment_path && $peminjaman->hasAvailableReplyAttachment())
                                                 <a href="{{ route('pokja.peminjaman.aktif.balasan.file', [$peminjaman, $balasanSuperadmin]) }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex text-xs font-semibold text-blue-700 hover:text-blue-800">Lihat lampiran</a>
                                             @endif
                                         @else
@@ -529,5 +529,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

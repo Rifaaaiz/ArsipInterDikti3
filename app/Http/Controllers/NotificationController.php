@@ -18,8 +18,19 @@ class NotificationController extends Controller
         $notifications = $user->notifications()
             ->latest()
             ->paginate(20);
+        $unreadNotificationCount = $user->unreadNotifications()->count();
 
-        return view('notifications.index', compact('notifications'));
+        return view('notifications.index', compact('notifications', 'unreadNotificationCount'));
+    }
+
+    public function markAllRead(): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        return back();
     }
 
     public function open(string $notificationId): RedirectResponse

@@ -350,13 +350,16 @@
         if (dateFilter && datePlaceholder) {
             const updateDatePlaceholder = () => {
                 const hasValue = dateFilter.value !== '';
-                dateFilter.classList.toggle('text-transparent', !hasValue);
-                dateFilter.classList.toggle('text-gray-700', hasValue);
-                datePlaceholder.classList.toggle('hidden', hasValue);
+                const showNativeDateText = hasValue || document.activeElement === dateFilter;
+                dateFilter.classList.toggle('text-transparent', !showNativeDateText);
+                dateFilter.classList.toggle('text-gray-700', showNativeDateText);
+                datePlaceholder.classList.toggle('hidden', showNativeDateText);
             };
 
             dateFilter.addEventListener('input', updateDatePlaceholder);
             dateFilter.addEventListener('change', updateDatePlaceholder);
+            dateFilter.addEventListener('focus', updateDatePlaceholder);
+            dateFilter.addEventListener('blur', updateDatePlaceholder);
             updateDatePlaceholder();
         }
 
@@ -410,5 +413,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

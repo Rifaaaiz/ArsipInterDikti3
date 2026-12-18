@@ -38,9 +38,9 @@
                     
                     <!-- Sub-menu Terbuka -->
                     <div id="submenu-arsip" class="overflow-hidden transition-all duration-300 max-h-40">
-                        <div class="flex flex-col gap-2 pt-1 pb-2">
-                            <a href="/dashboard-pokja/ajukan" class="block px-4 py-2 ml-4 mr-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
-                            <a href="/dashboard-pokja/upload" class="block pl-11 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
+                        <div class="flex flex-col gap-1 pt-1 pb-2">
+                            <a href="/dashboard-pokja/ajukan" class="block pl-11 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium transition shadow-sm">Ajukan Peminjaman</a>
+                            <a href="/dashboard-pokja/upload" class="block pl-11 py-2 text-sm font-medium text-gray-300 hover:text-white transition">Upload File Arsip</a>
                         </div>
                     </div>
                 </div>
@@ -212,7 +212,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-3.5">
-                                    <a href="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                    <button type="button" data-detail-url="{{ route('pokja.peminjaman.aktif.detail', $peminjaman) }}" aria-haspopup="dialog" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</button>
                                 </td>
                             </tr>
                         @empty
@@ -237,6 +237,19 @@
             @endif
         </div>
     </main>
+
+    <div id="detail-peminjaman-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/50 p-4 opacity-0 transition-opacity duration-200" aria-hidden="true">
+        <section data-detail-modal-panel role="dialog" aria-modal="true" aria-labelledby="detail-peminjaman-title" class="flex max-h-[90vh] w-full max-w-3xl translate-y-2 scale-[.98] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition duration-200">
+            <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <h2 id="detail-peminjaman-title" class="text-lg font-bold text-slate-900">Detail Peminjaman</h2>
+                <button type="button" data-detail-modal-close class="rounded-md px-2 text-2xl leading-none text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Tutup detail">&times;</button>
+            </header>
+            <div id="detail-peminjaman-content" class="min-h-0 overflow-y-auto p-5 sm:p-6" aria-live="polite"></div>
+            <footer class="flex justify-end border-t border-slate-200 px-5 py-3">
+                <button type="button" data-detail-modal-close class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Tutup</button>
+            </footer>
+        </section>
+    </div>
 
     <script>
         function toggleMenuArsip() {
@@ -413,5 +426,94 @@
         });
     })();
 </script>
+<script>
+    const detailModal = document.getElementById('detail-peminjaman-modal');
+    const detailModalPanel = detailModal.querySelector('[data-detail-modal-panel]');
+    const detailModalContent = document.getElementById('detail-peminjaman-content');
+    let detailRequest = null;
+    let detailCloseTimer = null;
+    let detailOpener = null;
+
+    function closeDetailModal() {
+        if (detailModal.classList.contains('hidden')) return;
+
+        detailRequest?.abort();
+        detailRequest = null;
+        detailModal.setAttribute('aria-hidden', 'true');
+        detailModal.classList.add('opacity-0');
+        detailModalPanel.classList.add('translate-y-2', 'scale-[.98]');
+        document.body.classList.remove('overflow-hidden');
+        window.clearTimeout(detailCloseTimer);
+        detailCloseTimer = window.setTimeout(() => {
+            detailModal.classList.add('hidden');
+            detailModal.classList.remove('flex');
+            detailOpener?.focus();
+        }, 200);
+    }
+
+    async function openDetailModal(url, opener) {
+        window.clearTimeout(detailCloseTimer);
+        detailRequest?.abort();
+        detailRequest = new AbortController();
+        detailOpener = opener;
+
+        detailModal.classList.remove('hidden');
+        detailModal.classList.add('flex');
+        detailModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('overflow-hidden');
+        detailModalContent.innerHTML = '<p class="py-8 text-center text-sm text-slate-500">Memuat detail peminjaman…</p>';
+        detailModal.querySelector('[data-detail-modal-close]').focus();
+        window.requestAnimationFrame(() => {
+            if (detailModal.getAttribute('aria-hidden') !== 'false') return;
+            detailModal.classList.remove('opacity-0');
+            detailModalPanel.classList.remove('translate-y-2', 'scale-[.98]');
+        });
+
+        const request = detailRequest;
+
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Accept': 'text/html',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: request.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const html = await response.text();
+            if (detailRequest === request && !request.signal.aborted) {
+                detailModalContent.innerHTML = html;
+            }
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            if (detailRequest === request) {
+                detailModalContent.textContent = 'Detail peminjaman gagal dimuat. Silakan tutup popup dan coba lagi.';
+            }
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        const detailButton = event.target.closest('[data-detail-url]');
+        if (detailButton) {
+            openDetailModal(detailButton.dataset.detailUrl, detailButton);
+            return;
+        }
+
+        if (event.target === detailModal || event.target.closest('[data-detail-modal-close]')) {
+            closeDetailModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !detailModal.classList.contains('hidden')) {
+            closeDetailModal();
+        }
+    });
+</script>
+@include('components.date-filter-picker')
 </body>
 </html>

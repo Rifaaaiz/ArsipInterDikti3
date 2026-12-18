@@ -260,6 +260,7 @@ class SuperadminDashboardController extends Controller
             'submission_token' => ['required', 'uuid', 'unique:arsips,submission_token'],
         ], [
             'file_arsip.max' => 'Ukuran file maksimal 5 MB.',
+            'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
         ]);
 
         $klasifikasi = KlasifikasiArsip::query()->findOrFail($validatedData['klasifikasi_arsip_id']);
@@ -363,6 +364,7 @@ class SuperadminDashboardController extends Controller
             'return_query' => ['nullable', 'string', 'max:2000'],
         ], [
             'file_arsip.max' => 'Ukuran file maksimal 5 MB.',
+            'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
         ]);
 
         $newFilePath = $arsip->file_path;
@@ -554,15 +556,28 @@ class SuperadminDashboardController extends Controller
     private function archiveFilters(Request $request): array
     {
         $source = $request->query('sumber', 'semua');
+        $validated = $request->validate([
+            'kategori_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
+            'jenis_surat_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
+            'sifat_surat_id' => ['nullable', 'integer', 'exists:sifat_surats,id'],
+            'klasifikasi_arsip_id' => ['nullable', 'integer', 'exists:klasifikasi_arsips,id'],
+            'pokja_id' => ['nullable', 'integer', 'exists:pokjas,id'],
+            'tanggal' => ['nullable', 'date'],
+        ], [
+            'kategori_id.integer' => 'Jenis surat yang dipilih tidak valid.',
+            'kategori_id.exists' => 'Jenis surat yang dipilih tidak tersedia.',
+            'jenis_surat_id.integer' => 'Jenis surat yang dipilih tidak valid.',
+            'jenis_surat_id.exists' => 'Jenis surat yang dipilih tidak tersedia.',
+        ]);
 
         return [
             'search' => trim((string) $request->query('search', '')),
             'nomorDokumen' => trim((string) $request->query('nomor_dokumen', '')),
-            'tanggal' => $request->query('tanggal'),
-            'kategoriId' => $request->integer('kategori_id') ?: null,
-            'sifatSuratId' => $request->integer('sifat_surat_id') ?: null,
-            'klasifikasiId' => $request->integer('klasifikasi_arsip_id') ?: null,
-            'pokjaId' => $request->integer('pokja_id') ?: null,
+            'tanggal' => $validated['tanggal'] ?? null,
+            'kategoriId' => $validated['kategori_id'] ?? $validated['jenis_surat_id'] ?? null,
+            'sifatSuratId' => $validated['sifat_surat_id'] ?? null,
+            'klasifikasiId' => $validated['klasifikasi_arsip_id'] ?? null,
+            'pokjaId' => $validated['pokja_id'] ?? null,
             'source' => in_array($source, ['semua', 'kelompok_kerja', 'tu'], true) ? $source : 'semua',
         ];
     }

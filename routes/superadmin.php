@@ -48,4 +48,5 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('super-admin')->group(fun
     Route::get('/peminjaman/{peminjaman}/file', [PeminjamanApprovalController::class, 'showSubmissionFile'])->name('superadmin.peminjaman.file');
     Route::get('/peminjaman-aktif', [SuperadminDashboardController::class, 'activeLoans'])->name('superadmin.peminjaman.aktif');
     Route::post('/peminjaman-aktif/{peminjaman}/balasan', [SuperadminPeminjamanController::class, 'storeReply'])->name('superadmin.peminjaman.balasan.store');
+    Route::get('/peminjaman-aktif/{peminjaman}/balasan/{balasan}/file', [SuperadminPeminjamanController::class, 'showReplyAttachment'])->name('superadmin.peminjaman.balasan.file');
 });

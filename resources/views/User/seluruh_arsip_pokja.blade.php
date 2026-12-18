@@ -331,6 +331,7 @@
         const metadataPanel = metadataModal.querySelector('[data-metadata-panel]');
         const metadataLabels = [
             ['nama_arsip', 'Nama Surat'],
+            ['diajukan_oleh', 'Diajukan Oleh'],
             ['nomor_dokumen', 'Nomor Dokumen'],
             ['jenis_surat', 'Jenis Surat'],
             ['kategori', 'Kategori'],
@@ -477,5 +478,6 @@
         });
     })();
 </script>
+@include('components.date-filter-picker')
 </body>
 </html>

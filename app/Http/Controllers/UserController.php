@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 use App\Models\Arsip;
 use App\Models\Peminjaman;
@@ -65,26 +67,69 @@ class UserController extends Controller
         // Daftar arsip milik Pokja yang sedang login, arsip terbaru di atas.
         // Relasi kategori arsip di Model Arsip bernama "kategori", bukan
         // "kategoriArsip", jadi eager-load-nya harus mengikuti nama itu.
-        $arsips = Arsip::with(['kategori', 'sifatSurat'])
+        $arsips = Arsip::with(['kategori', 'sifatSurat', 'klasifikasiArsip', 'uploader.role', 'pokja'])
             ->where('pokja_id', $pokjaId)
             ->whereNotIn('status', ['dihapus'])
             ->latest()
             ->paginate(10);
+        $this->attachArchiveApplicantLabels($arsips);
 
         return view('User.upload_arsip_pokja', compact('arsips'));
     }
 
+    private function formatApplicantLabel(?string $username, ?string $roleSlug, ?string $pokjaName): string
+    {
+        $role = mb_strtolower(str_replace('_', ' ', trim((string) $roleSlug)));
+        if ($role === 'ketua pokja') {
+            $role = 'ketua';
+        }
+
+        $pokja = preg_replace('/^pokja\s+/i', '', trim((string) $pokjaName)) ?? '';
+        $roleAndPokja = trim($role . ($pokja !== '' ? ' pokja ' . mb_strtolower($pokja) : ''));
+
+        return $username
+            ? trim($username) . ($roleAndPokja !== '' ? ' - ' . $roleAndPokja : '')
+            : '-';
+    }
+
+    private function attachArchiveApplicantLabels(LengthAwarePaginator $archives): void
+    {
+        foreach ($archives as $archive) {
+            $archive->setAttribute('applicant_label', $this->formatApplicantLabel(
+                $archive->uploader?->username,
+                $archive->uploader?->role?->slug,
+                $archive->pokja?->name
+            ));
+        }
+    }
+
     public function seluruhArsip(Request $request)
     {
-        $filters = $request->validate([
-            'nama_surat' => ['nullable', 'string', 'max:255'],
-            'nomor_dokumen' => ['nullable', 'string', 'max:255'],
-            'jenis_surat_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
-            'sifat_surat_id' => ['nullable', 'integer', 'exists:sifat_surats,id'],
-            'tanda_tangan' => ['nullable', 'in:digital,konvensional'],
-            'tanggal_dokumen' => ['nullable', 'date'],
-            'klasifikasi_arsip_id' => ['nullable', 'integer', 'exists:klasifikasi_arsips,id'],
-        ]);
+        try {
+            $filters = $request->validate([
+                'nama_surat' => ['nullable', 'string', 'max:255'],
+                'nomor_dokumen' => ['nullable', 'string', 'max:255'],
+                'jenis_surat_id' => ['nullable', 'integer', 'exists:jenis_surats,id'],
+                'sifat_surat_id' => ['nullable', 'integer', 'exists:sifat_surats,id'],
+                'tanda_tangan' => ['nullable', 'in:digital,konvensional'],
+                'tanggal_dokumen' => ['nullable', 'date'],
+                'klasifikasi_arsip_id' => ['nullable', 'integer', 'exists:klasifikasi_arsips,id'],
+            ], [
+                'jenis_surat_id.integer' => 'Jenis surat yang dipilih tidak valid.',
+                'jenis_surat_id.exists' => 'Jenis surat yang dipilih tidak tersedia.',
+                'sifat_surat_id.integer' => 'Sifat surat yang dipilih tidak valid.',
+                'sifat_surat_id.exists' => 'Sifat surat yang dipilih tidak tersedia.',
+            ]);
+        } catch (ValidationException $exception) {
+            $routeName = Auth::user()?->role?->slug === 'ketua_pokja'
+                ? 'ketua.arsip.seluruh'
+                : 'arsip.seluruh';
+
+            return redirect()
+                ->route($routeName)
+                ->withErrors($exception->errors())
+                ->withInput();
+        }
         $query = Arsip::query()
             ->select([
                 'id',
@@ -93,6 +138,7 @@ class UserController extends Controller
                 'kategori_arsip_id',
                 'sifat_surat_id',
                 'pokja_id',
+                'uploaded_by',
                 'klasifikasi_arsip_id',
                 'tanggal_dokumen',
                 'created_at',
@@ -144,6 +190,7 @@ class UserController extends Controller
                 'kategori_arsip_id',
                 'sifat_surat_id',
                 'pokja_id',
+                'uploaded_by',
                 'klasifikasi_arsip_id',
                 'tanggal_dokumen',
                 'created_at',
@@ -155,6 +202,9 @@ class UserController extends Controller
                 'kategori:id,name',
                 'sifatSurat:id,name',
                 'pokja:id,name',
+                'uploader:id,username,role_id,pokja_id',
+                'uploader.role:id,slug',
+                'uploader.pokja:id,name',
                 'klasifikasiArsip:id,kode,masa_aktif_tahun,masa_aktif_catatan,masa_inaktif_tahun',
             ])
             ->whereNotIn('status', ['dihapus'])
@@ -175,6 +225,11 @@ class UserController extends Controller
 
         return response()->json([
             'nama_arsip' => $arsip->nama_arsip,
+            'diajukan_oleh' => $this->formatApplicantLabel(
+                $arsip->uploader?->username,
+                $arsip->uploader?->role?->slug,
+                $arsip->uploader?->pokja?->name
+            ),
             'nomor_dokumen' => $arsip->nomor_dokumen,
             'jenis_surat' => $arsip->kategori?->name,
             'kategori' => $arsip->kategori?->name,
@@ -219,6 +274,9 @@ class UserController extends Controller
             ->leftJoin('jenis_surats as jenis_arsip', 'jenis_arsip.id', '=', 'arsip.kategori_arsip_id')
             ->leftJoin('sifat_surats as sifat_arsip', 'sifat_arsip.id', '=', 'arsip.sifat_surat_id')
             ->leftJoin('klasifikasi_arsips as klasifikasi_arsip', 'klasifikasi_arsip.id', '=', 'arsip.klasifikasi_arsip_id')
+            ->leftJoin('users as pengaju_arsip', 'pengaju_arsip.id', '=', 'arsip.uploaded_by')
+            ->leftJoin('roles as role_pengaju_arsip', 'role_pengaju_arsip.id', '=', 'pengaju_arsip.role_id')
+            ->leftJoin('pokjas as pokja_pengaju_arsip', 'pokja_pengaju_arsip.id', '=', 'pengaju_arsip.pokja_id')
             ->where('arsip.pokja_id', $user->pokja_id)
             ->whereNotIn('arsip.status', ['dihapus'])
             ->when($searchPatterns !== [], function ($query) use ($searchPatterns) {
@@ -242,11 +300,16 @@ class UserController extends Controller
                 DB::raw("'arsip' as jenis"),
                 'arsip.id',
                 'arsip.nama_arsip as nama',
+                'pengaju_arsip.username as username_pengaju',
+                'role_pengaju_arsip.slug as role_pengaju',
+                'pokja_pengaju_arsip.name as nama_pokja_pengaju',
                 'arsip.nomor_dokumen',
                 'jenis_arsip.name as jenis_surat',
                 'sifat_arsip.name as sifat_surat',
                 'klasifikasi_arsip.kode as kode_klasifikasi',
                 'arsip.created_at as tanggal_upload',
+                'arsip.tanggal_dokumen',
+                'klasifikasi_arsip.masa_aktif_tahun',
                 'arsip.status',
                 'arsip.file_path',
             ]);
@@ -254,6 +317,8 @@ class UserController extends Controller
         $today = now()->toDateString();
         $peminjamanQuery = DB::table('peminjamans')
             ->join('users as peminjam_user', 'peminjam_user.id', '=', 'peminjamans.user_id')
+            ->leftJoin('roles as peminjam_role', 'peminjam_role.id', '=', 'peminjam_user.role_id')
+            ->leftJoin('pokjas as pokja_peminjam', 'pokja_peminjam.id', '=', 'peminjam_user.pokja_id')
             ->leftJoin('arsips as arsip_peminjaman', 'arsip_peminjaman.id', '=', 'peminjamans.arsip_id')
             ->leftJoin('jenis_surats as jenis_peminjaman', 'jenis_peminjaman.id', '=', 'peminjamans.kategori_id')
             ->leftJoin('jenis_surats as jenis_arsip_peminjaman', 'jenis_arsip_peminjaman.id', '=', 'arsip_peminjaman.kategori_arsip_id')
@@ -316,11 +381,16 @@ class UserController extends Controller
                 DB::raw("'peminjaman' as jenis"),
                 'peminjamans.id',
                 DB::raw('COALESCE(arsip_peminjaman.nama_arsip, peminjamans.nama_surat) as nama'),
+                'peminjam_user.username as username_pengaju',
+                'peminjam_role.slug as role_pengaju',
+                'pokja_peminjam.name as nama_pokja_pengaju',
                 DB::raw('COALESCE(peminjamans.nomor_dokumen, arsip_peminjaman.nomor_dokumen) as nomor_dokumen'),
                 DB::raw('COALESCE(jenis_peminjaman.name, jenis_arsip_peminjaman.name) as jenis_surat'),
                 DB::raw('COALESCE(sifat_peminjaman.name, sifat_arsip_peminjaman.name) as sifat_surat'),
                 DB::raw('COALESCE(klasifikasi_peminjaman.kode, klasifikasi_arsip_peminjaman.kode) as kode_klasifikasi'),
                 'peminjamans.updated_at as tanggal_upload',
+                DB::raw('NULL as tanggal_dokumen'),
+                DB::raw('NULL as masa_aktif_tahun'),
                 DB::raw("CASE WHEN peminjamans.status = 'aktif' AND peminjamans.tanggal_selesai < '{$today}' THEN 'selesai' ELSE peminjamans.status END as status"),
                 DB::raw('COALESCE(arsip_peminjaman.file_path, peminjamans.file_pengajuan) as file_path'),
             ]);
@@ -338,6 +408,41 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $history->getCollection()->transform(function ($item) {
+            $item->nama_pengaju = $this->formatApplicantLabel(
+                $item->username_pengaju,
+                $item->role_pengaju,
+                $item->nama_pokja_pengaju
+            );
+
+            if ($item->jenis === 'peminjaman') {
+                $item->status_tampilan = 'Selesai';
+
+                return $item;
+            }
+
+            if ($item->masa_aktif_tahun === null) {
+                $item->status_tampilan = '-';
+
+                return $item;
+            }
+
+            $tanggalAcuan = $item->tanggal_dokumen ?? $item->tanggal_upload;
+            if (! $tanggalAcuan) {
+                $item->status_tampilan = '-';
+
+                return $item;
+            }
+
+            $masihAktif = \Illuminate\Support\Carbon::parse($tanggalAcuan)
+                ->addYears((int) $item->masa_aktif_tahun)
+                ->endOfDay()
+                ->isFuture();
+            $item->status_tampilan = $masihAktif ? 'Aktif' : 'Inaktif';
+
+            return $item;
+        });
+
         $jenisSurats = KategoriArsip::orderBy('name')->get();
         $sifatSurats = SifatSurat::orderBy('name')->get();
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
@@ -353,6 +458,31 @@ class UserController extends Controller
         ));
     }
 
+    public function showHistoryArchiveFile(Arsip $arsip)
+    {
+        $user = Auth::user();
+
+        abort_unless(
+            $user?->pokja_id
+                && (int) $arsip->pokja_id === (int) $user->pokja_id
+                && $arsip->status !== 'dihapus',
+            404
+        );
+
+        $disk = Storage::disk('public');
+        abort_unless($arsip->file_path && $disk->exists($arsip->file_path), 404);
+
+        return $disk->response(
+            $arsip->file_path,
+            basename($arsip->file_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
+    }
+
     public function profil()
     {
         return view('User.profile_pokja');
@@ -365,15 +495,12 @@ class UserController extends Controller
         $sifatSurats = SifatSurat::orderBy('name')->get();
         $klasifikasis = KlasifikasiArsip::orderedForSelection()->get();
 
-        $view = $user && $user->role && $user->role->slug === 'ketua_pokja'
-            ? 'Ketua_Pokja.form_upload_ketuapokja'
-            : 'User.form_upload_pokja';
-
-        return view($view, [
+        return view('User.form_upload_pokja', [
             'jenisSurats' => $jenisSurats,
             'kategoris' => $jenisSurats,
             'klasifikasis' => $klasifikasis,
             'sifatSurats' => $sifatSurats,
+            'isKetuaPokja' => $user?->role?->slug === 'ketua_pokja',
         ]);
     }
 
@@ -607,7 +734,7 @@ class UserController extends Controller
             ? null
             : $this->searchLikePattern(mb_strtolower($nomorDokumen));
 
-        $riwayatArsip = Arsip::with(['kategori', 'sifatSurat', 'klasifikasiArsip'])
+        $riwayatArsip = Arsip::with(['kategori', 'sifatSurat', 'klasifikasiArsip', 'uploader.role', 'pokja'])
             ->where('pokja_id', $user?->pokja_id)
             ->whereNotIn('status', ['dihapus'])
             ->when($searchPatterns !== [], function ($query) use ($searchPatterns) {
@@ -633,6 +760,7 @@ class UserController extends Controller
             ->latest('created_at')
             ->paginate(10)
             ->withQueryString();
+        $this->attachArchiveApplicantLabels($riwayatArsip);
 
         return view(
             'User.riwayat_arsip_terakhir_pokja',
@@ -783,6 +911,7 @@ class UserController extends Controller
                 && $peminjaman->user()->where('pokja_id', $user->pokja_id)->exists(),
             404
         );
+        abort_unless($peminjaman->hasAvailableReplyAttachment(), 404);
 
         $balasan = $peminjaman->balasans()
             ->whereKey($balasan->getKey())

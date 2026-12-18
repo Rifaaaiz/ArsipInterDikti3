@@ -17,6 +17,26 @@ use Illuminate\Validation\Rule;
 
 class SuperadminPeminjamanController extends Controller
 {
+    public function showReplyAttachment(Peminjaman $peminjaman, SuratMasukBalasan $balasan)
+    {
+        abort_unless(
+            $balasan->peminjaman_id === $peminjaman->id
+                && $balasan->attachment_path
+                && Storage::disk('public')->exists($balasan->attachment_path),
+            404
+        );
+
+        return Storage::disk('public')->response(
+            $balasan->attachment_path,
+            basename($balasan->attachment_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
+    }
+
     public function create(Request $request)
     {
         $validated = $request->validate([
@@ -116,9 +136,9 @@ class SuperadminPeminjamanController extends Controller
     {
         $validated = $request->validate([
             'isi_balasan' => ['required', 'string', 'max:10000'],
-            'lampiran_balasan' => ['nullable', 'file', 'mimes:pdf,doc,docx,zip,rar', 'max:5120'],
+            'lampiran_balasan' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,zip,rar', 'max:5120'],
         ], [
-            'lampiran_balasan.mimes' => 'Lampiran harus berformat PDF, DOC, DOCX, ZIP, atau RAR.',
+            'lampiran_balasan.mimes' => 'Lampiran harus berformat JPG, JPEG, PNG, GIF, WEBP, PDF, DOC, DOCX, ZIP, atau RAR.',
             'lampiran_balasan.max' => 'Ukuran file maksimal 5 MB.',
         ]);
 
