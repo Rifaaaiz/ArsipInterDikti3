@@ -189,7 +189,7 @@
                                     <p class="text-sm font-semibold text-slate-700">File saat ini</p>
                                     <p class="text-xs text-slate-500">{{ basename($arsip->file_path) }}</p>
                                 </div>
-                                <a href="{{ asset('storage/' . $arsip->file_path) }}" target="_blank" rel="noopener" class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-700">Lihat File</a>
+                                <a href="{{ route('superadmin.arsip.file.show', $arsip) }}" target="_blank" rel="noopener" class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-700">Lihat File</a>
                             </div>
                             <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-red-600">
                                 <input type="checkbox" name="remove_existing_file" value="1" class="h-4 w-4 rounded border-red-300 text-red-600 focus:ring-red-500">

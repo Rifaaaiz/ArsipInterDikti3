@@ -22,11 +22,11 @@ class SuperadminPeminjamanController extends Controller
         abort_unless(
             $balasan->peminjaman_id === $peminjaman->id
                 && $balasan->attachment_path
-                && Storage::disk('public')->exists($balasan->attachment_path),
+                && Storage::disk('arsip')->exists($balasan->attachment_path),
             404
         );
 
-        return Storage::disk('public')->response(
+        return Storage::disk('arsip')->response(
             $balasan->attachment_path,
             basename($balasan->attachment_path),
             [
@@ -98,7 +98,7 @@ class SuperadminPeminjamanController extends Controller
         try {
             DB::transaction(function () use ($request, $validated, $requester, &$filePath): void {
                 if ($request->hasFile('file_pengajuan')) {
-                    $filePath = $request->file('file_pengajuan')->store('pengajuan-peminjaman', 'public');
+                    $filePath = $request->file('file_pengajuan')->store('pengajuan-peminjaman', 'arsip');
                     if (! is_string($filePath) || $filePath === '') {
                         throw new \RuntimeException('File pengajuan gagal disimpan.');
                     }
@@ -120,8 +120,8 @@ class SuperadminPeminjamanController extends Controller
                 ]);
             });
         } catch (\Throwable $exception) {
-            if ($filePath && Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
+            if ($filePath && Storage::disk('arsip')->exists($filePath)) {
+                Storage::disk('arsip')->delete($filePath);
             }
 
             throw $exception;
@@ -153,7 +153,7 @@ class SuperadminPeminjamanController extends Controller
                     ->firstOrFail();
 
                 if ($request->hasFile('lampiran_balasan')) {
-                    $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'public');
+                    $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'arsip');
                     if (! is_string($attachmentPath) || $attachmentPath === '') {
                         throw new \RuntimeException('Lampiran balasan gagal disimpan.');
                     }
@@ -172,8 +172,8 @@ class SuperadminPeminjamanController extends Controller
                 }
             });
         } catch (\Throwable $exception) {
-            if ($attachmentPath && Storage::disk('public')->exists($attachmentPath)) {
-                Storage::disk('public')->delete($attachmentPath);
+            if ($attachmentPath && Storage::disk('arsip')->exists($attachmentPath)) {
+                Storage::disk('arsip')->delete($attachmentPath);
             }
 
             report($exception);

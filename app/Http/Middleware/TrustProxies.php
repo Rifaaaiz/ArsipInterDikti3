@@ -14,6 +14,13 @@ class TrustProxies extends Middleware
      */
     protected $proxies;
 
+    public function __construct()
+    {
+        // Proxy platform (EthioDeploy): set TRUSTED_PROXIES=* agar HTTPS dari proxy dikenali.
+        $proxies = config('security.trusted_proxies');
+        $this->proxies = $proxies === '*' ? '*' : ($proxies ? array_map('trim', explode(',', $proxies)) : null);
+    }
+
     /**
      * The headers that should be used to detect proxies.
      *

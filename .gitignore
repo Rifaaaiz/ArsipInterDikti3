@@ -17,3 +17,9 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Backup & hasil audit lokal
+*.backup
+audit-result.txt
+audit.json
+update-preview.txt

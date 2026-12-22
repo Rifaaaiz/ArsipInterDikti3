@@ -154,7 +154,7 @@
                                         </td>
                                         <td class="px-6 py-3.5">
                                             @if ($arsip->file_path)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($arsip->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                                <a href="{{ route('ketua.arsip.file', $arsip) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                             @else
                                                 <span class="text-xs text-gray-400">File tidak tersedia</span>
                                             @endif

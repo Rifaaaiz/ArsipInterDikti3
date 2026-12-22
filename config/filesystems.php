@@ -44,6 +44,40 @@ return [
             'throw' => false,
         ],
 
+        /*
+        | Disk dokumen arsip (file arsip, file pengajuan peminjaman, lampiran balasan).
+        | ARSIP_STORAGE=local      -> folder storage/app/public (lokal / pengujian).
+        | ARSIP_STORAGE=cloudinary -> Cloudinary privat (raw + authenticated), file lama
+        |                             yang belum dimigrasi tetap dibaca dari disk "public".
+        */
+        'arsip' => env('ARSIP_STORAGE', 'local') === 'cloudinary'
+            ? [
+                'driver' => 'cloudinary_private',
+                'prefix' => env('CLOUDINARY_PREFIX', 'simarsip'),
+                'fallback_disk' => 'public',
+                'timeout' => (int) env('CLOUDINARY_HTTP_TIMEOUT', 60),
+                // true: upload gagal -> exception -> transaksi DB di-rollback (tidak ada record tanpa file).
+                'throw' => true,
+            ]
+            : [
+                'driver' => 'local',
+                'root' => storage_path('app/public'),
+                'visibility' => 'private',
+                'throw' => false,
+            ],
+
+        // Disk bawaan paket cloudinary-labs (delivery type "upload" = URL publik).
+        // JANGAN dipakai untuk dokumen arsip internal; gunakan disk "arsip".
+        'cloudinary' => [
+            'driver' => 'cloudinary',
+            'key' => env('CLOUDINARY_KEY'),
+            'secret' => env('CLOUDINARY_SECRET'),
+            'cloud' => env('CLOUDINARY_CLOUD_NAME'),
+            'url' => env('CLOUDINARY_URL'),
+            'secure' => true,
+            'prefix' => env('CLOUDINARY_PREFIX', 'simarsip'),
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

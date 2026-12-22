@@ -131,7 +131,7 @@
     @php
         $editModalUser = old('edit_user_id') ? $users->firstWhere('id', old('edit_user_id')) : null;
     @endphp
-    <div id="modal-tambah-user" class="{{ $errors->any() && !old('edit_user_id') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
+    <div id="modal-tambah-user" class="{{ $errors->any() && !old('edit_user_id') && !$errors->has('user') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
         <div class="modal-panel w-full max-w-md rounded-[28px] bg-white p-6 shadow-[0_25px_80px_rgba(15,23,42,0.18)] scale-95 opacity-0 transition-all duration-300 ease-out">
             <div class="mb-6 flex items-center justify-between">
                 <h2 class="text-2xl font-bold text-gray-800">Tambah User</h2>
@@ -142,6 +142,9 @@
 
             <form id="add-user-form" action="{{ route('superadmin.users.store') }}" method="POST" class="space-y-4">
                 @csrf
+                @if ($errors->any() && !old('edit_user_id') && !$errors->has('user'))
+                    <p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</p>
+                @endif
 
                 <div>
                     <input name="username" value="{{ old('username') }}" required placeholder="Isi Username" class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 placeholder:text-gray-400 transition-all duration-200 ease-in-out hover:border-blue-400 focus:border-blue-500 focus:outline-none {{ $errors->has('username') ? 'border-red-400' : '' }}">
@@ -305,12 +308,12 @@
         </div>
     </div>
 
-    <div id="modal-error" class="{{ session('error') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
+    <div id="modal-error" class="{{ session('error') || $errors->has('user') ? 'flex' : 'hidden' }} fixed inset-0 z-50 items-center justify-center bg-black/40 px-4 transition-all duration-300 ease-out">
         <div class="modal-panel w-full max-w-md rounded-[28px] bg-white px-8 py-7 text-center shadow-[0_25px_80px_rgba(15,23,42,0.18)] scale-95 opacity-0 transition-all duration-300 ease-out">
             <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl text-red-600">
                 <i class="fa-solid fa-xmark"></i>
             </div>
-            <h3 id="error-modal-message" class="mt-6 text-2xl font-bold text-gray-800">{{ session('error') ?? 'Gagal menghapus user.' }}</h3>
+            <h3 id="error-modal-message" class="mt-6 text-2xl font-bold text-gray-800">{{ session('error') ?? $errors->first('user') ?? 'Gagal menghapus user.' }}</h3>
             <button type="button" class="close-modal-btn mt-8 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700" data-close="modal-error">OK</button>
         </div>
     </div>
@@ -648,11 +651,16 @@
                             body: formData,
                         });
 
+                        const data = await response.json().catch((error) => {
+                            if (response.ok) {
+                                throw error;
+                            }
+                            return {};
+                        });
                         if (!response.ok) {
-                            throw new Error('Delete failed');
+                            throw new Error(data.message || 'Delete failed');
                         }
 
-                        const data = await response.json().catch(() => ({ success: true }));
                         const row = document.querySelector('[data-user-id="' + (deleteForm.dataset.rowId || '') + '"]');
                         if (row) {
                             row.classList.add('opacity-0', 'transition-all', 'duration-200');
@@ -667,7 +675,7 @@
                         setTimeout(() => window.location.reload(), 1200);
                     } catch (error) {
                         closeModal('modal-konfirmasi-hapus');
-                        document.getElementById('error-modal-message').textContent = 'Gagal menghapus user.';
+                        document.getElementById('error-modal-message').textContent = error instanceof Error ? error.message : 'Gagal menghapus user.';
                         openModal('modal-error');
                         if (submitButton) {
                             submitButton.disabled = false;

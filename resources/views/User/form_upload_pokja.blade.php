@@ -533,7 +533,7 @@
             let visibleCount = 0;
             klasifikasiOptions.forEach((option) => {
                 const matches = (option.dataset.search || '').toLocaleLowerCase('id').includes(query);
-                option.hidden = !matches;
+                option.style.display = matches ? '' : 'none';
                 if (matches) visibleCount++;
             });
             klasifikasiEmpty.classList.toggle('hidden', visibleCount > 0);
@@ -548,7 +548,7 @@
             masaAktifInput.value = '';
             masaInaktifInput.value = '';
             klasifikasiOptions.forEach((option) => {
-                option.hidden = false;
+                option.style.display = '';
                 option.setAttribute('aria-checked', 'false');
                 option.querySelector('[data-klasifikasi-check]').classList.add('invisible');
             });
@@ -602,7 +602,7 @@
                 if (invalid && !firstInvalidDropdown) firstInvalidDropdown = dropdown;
             });
 
-            if (!uploadForm.reportValidity() || firstInvalidDropdown) {
+            if (firstInvalidDropdown) {
                 event.preventDefault();
                 firstInvalidDropdown?.querySelector('[data-dropdown-trigger]').focus();
                 return;

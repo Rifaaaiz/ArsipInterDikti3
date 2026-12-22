@@ -130,10 +130,10 @@ class PeminjamanApprovalController extends Controller
     public function showTuArchiveFile(Arsip $arsip)
     {
         abort_unless($arsip->status !== 'dihapus', 404);
-        abort_unless($arsip->file_path && Storage::disk('public')->exists($arsip->file_path), 404);
+        abort_unless($arsip->file_path && Storage::disk('arsip')->exists($arsip->file_path), 404);
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
 
         return $disk->response(
             $arsip->file_path,
@@ -215,7 +215,7 @@ class PeminjamanApprovalController extends Controller
 
         try {
             DB::transaction(function () use ($file, $validatedData, &$storedPath) {
-                $storedPath = $file->store('arsip', 'public');
+                $storedPath = $file->store('arsip', 'arsip');
 
                 Arsip::create([
                     'nomor_dokumen' => $validatedData['nomor_dokumen'] ?? null,
@@ -233,8 +233,8 @@ class PeminjamanApprovalController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('arsip')->exists($storedPath)) {
+                Storage::disk('arsip')->delete($storedPath);
             }
 
             throw $e;
@@ -425,7 +425,10 @@ class PeminjamanApprovalController extends Controller
                 });
             })
             ->when($tanggalDokumen, function ($query) use ($tanggalDokumen) {
-                $query->whereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereDate('tanggal_dokumen', $tanggalDokumen));
+                $query->where(function ($dateQuery) use ($tanggalDokumen) {
+                    $dateQuery->whereDate('peminjamans.tanggal_mulai', $tanggalDokumen)
+                        ->orWhereHas('arsip', fn ($arsipQuery) => $arsipQuery->whereDate('tanggal_dokumen', $tanggalDokumen));
+                });
             })
             ->when($klasifikasiId, function ($query) use ($klasifikasiId) {
                 $query->where(function ($klasifikasiQuery) use ($klasifikasiId) {
@@ -513,7 +516,7 @@ class PeminjamanApprovalController extends Controller
         $peminjaman->loadMissing('arsip');
         $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
         abort_unless($filePath && $disk->exists($filePath), 404);
 
         return $disk->response(

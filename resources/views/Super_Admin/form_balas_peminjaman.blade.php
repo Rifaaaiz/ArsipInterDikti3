@@ -188,13 +188,14 @@ ta<!DOCTYPE html>
                 if (!file) { error.textContent = ''; fileName.textContent = 'Select File'; return true; }
                 const extension = file.name.split('.').pop()?.toLowerCase();
                 if (!allowedExtensions.includes(extension)) {
-                    input.value = '';
-                    fileName.textContent = 'Select File';
+                    fileName.textContent = file.name;
                     error.textContent = 'Format lampiran tidak didukung.';
                     return false;
                 }
                 if (file.size <= maxSize) { error.textContent = ''; fileName.textContent = file.name; return true; }
-                input.value = ''; fileName.textContent = 'Select File'; error.textContent = 'Ukuran file maksimal 5 MB.'; return false;
+                fileName.textContent = file.name;
+                error.textContent = 'Ukuran file maksimal 5 MB.';
+                return false;
             };
             input?.addEventListener('change', validate);
             form?.addEventListener('submit', (event) => { if (!validate()) event.preventDefault(); });

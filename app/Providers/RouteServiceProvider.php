@@ -29,6 +29,17 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         $this->routes(function () {
+            // Health check platform: tanpa session/cookie, memeriksa koneksi database.
+            Route::get('/up', function () {
+                try {
+                    \Illuminate\Support\Facades\DB::select('select 1');
+                } catch (\Throwable) {
+                    return response('database unavailable', 503)->header('Cache-Control', 'no-store');
+                }
+
+                return response('ok', 200)->header('Cache-Control', 'no-store');
+            })->name('health');
+
             Route::middleware('api')
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));

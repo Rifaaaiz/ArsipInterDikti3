@@ -76,7 +76,7 @@
                     </div>
                 @endif
 
-                <form action="{{ $isEdit ? route('superadmin.arsip.update', $arsipForm) : route('superadmin.arsip.store') }}" method="POST" enctype="multipart/form-data" data-archive-upload-form>
+                <form action="{{ $isEdit ? route('superadmin.arsip.update', $arsipForm) : route('superadmin.arsip.store') }}" method="POST" enctype="multipart/form-data" data-archive-upload-form novalidate>
                     @csrf
                     @unless ($isEdit)
                         <input type="hidden" name="submission_token" value="{{ $submissionToken }}">
@@ -302,6 +302,17 @@
             fileInput.addEventListener('change', () => {
                 fileNameLabel.textContent = fileInput.files?.[0]?.name || 'Upload File Kearsipan Disini (PDF, Doc, DOCX, ZIP, RAR - Maks 5 Mb)';
             });
+        }
+
+        const archiveUploadForm = document.querySelector('[data-archive-upload-form]');
+        const submissionTokenInput = archiveUploadForm?.querySelector('[name="submission_token"]');
+        if (submissionTokenInput) {
+            const navigationEntry = performance.getEntriesByType('navigation')[0];
+            const storageKey = `superadmin-archive-token:${location.pathname}${location.search}`;
+            if (navigationEntry?.type === 'back_forward') {
+                submissionTokenInput.value = sessionStorage.getItem(storageKey) || submissionTokenInput.value;
+            }
+            sessionStorage.setItem(storageKey, submissionTokenInput.value);
         }
 
         document.querySelectorAll('[data-klasifikasi-root]').forEach((root) => {

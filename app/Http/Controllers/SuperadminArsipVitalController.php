@@ -86,7 +86,7 @@ class SuperadminArsipVitalController extends Controller
 
         try {
             DB::transaction(function () use ($file, $validated, &$storedPath) {
-                $storedPath = $file->store('arsip', 'public');
+                $storedPath = $file->store('arsip', 'arsip');
                 if (! is_string($storedPath) || $storedPath === '') {
                     throw new \RuntimeException('File arsip gagal disimpan.');
                 }
@@ -112,8 +112,8 @@ class SuperadminArsipVitalController extends Controller
                 $arsip->arsipVital()->create(['status' => $validated['status']]);
             });
         } catch (\Throwable $exception) {
-            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('arsip')->exists($storedPath)) {
+                Storage::disk('arsip')->delete($storedPath);
             }
 
             throw $exception;
@@ -131,10 +131,10 @@ class SuperadminArsipVitalController extends Controller
         abort_unless(in_array($arsipVital->status, ['aktif', 'inaktif'], true), 404);
 
         $arsip = $arsipVital->arsip;
-        abort_unless($arsip && $arsip->file_path && Storage::disk('public')->exists($arsip->file_path), 404);
+        abort_unless($arsip && $arsip->file_path && Storage::disk('arsip')->exists($arsip->file_path), 404);
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
 
         return $disk->response($arsip->file_path);
     }
@@ -156,7 +156,7 @@ class SuperadminArsipVitalController extends Controller
         try {
             DB::transaction(fn () => $arsip->delete());
 
-            if ($filePath && ! $preserveFile && Storage::disk('public')->exists($filePath) && ! Storage::disk('public')->delete($filePath)) {
+            if ($filePath && ! $preserveFile && Storage::disk('arsip')->exists($filePath) && ! Storage::disk('arsip')->delete($filePath)) {
                 DB::transaction(fn () => $arsip->restore());
 
                 return back()->withErrors(['arsip' => 'Arsip gagal dihapus. Silakan coba lagi.']);

@@ -146,7 +146,7 @@ ta<!DOCTYPE html>
                                     @if ($isPeminjaman)
                                         <a href="{{ route('superadmin.peminjaman.balasan.file', [$peminjaman, $balasan]) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
                                     @else
-                                        <a href="{{ asset('storage/' . $balasan->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                        <a href="{{ route('superadmin.surat-masuk.balasan.file', [$pokja->slug, $arsip, $balasan]) }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800">
                                     @endif
                                         <i class="fa-solid fa-paperclip" aria-hidden="true"></i>Lihat / unduh lampiran
                                     </a>
@@ -179,17 +179,18 @@ ta<!DOCTYPE html>
 
             const validate = () => {
                 const file = input?.files?.[0];
-                if (!file) return true;
+                if (!file) {
+                    input?.setCustomValidity('');
+                    return true;
+                }
 
                 const extension = file.name.split('.').pop()?.toLowerCase();
                 if (!allowedExtensions.includes(extension)) {
-                    input.value = '';
                     input.setCustomValidity('Format lampiran tidak didukung.');
                     input.reportValidity();
                     return false;
                 }
                 if (file.size > maxSize) {
-                    input.value = '';
                     input.setCustomValidity('Ukuran lampiran maksimal 5 MB.');
                     input.reportValidity();
                     return false;

@@ -54,12 +54,12 @@ class SuperadminDashboardController extends Controller
     public function storeUser(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', 'unique:users,username'],
             'password' => ['required', 'string', 'min:8'],
             'role_id' => ['required', 'exists:roles,id'],
             'pokja_id' => ['nullable', 'exists:pokjas,id'],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ], [
             'username.unique' => 'Username sudah digunakan.',
         ]);
@@ -74,13 +74,13 @@ class SuperadminDashboardController extends Controller
         }
 
         User::create([
-            'name' => $validated['name'],
+            'name' => ($validated['name'] ?? null) ?: $validated['username'],
             'username' => $validated['username'],
             'email' => $validated['username'] . '@simarsip.local',
             'password' => Hash::make($validated['password']),
             'role_id' => $validated['role_id'],
             'pokja_id' => $pokjaId,
-            'status' => $validated['status'],
+            'status' => $validated['status'] ?? 'active',
         ]);
 
         return redirect()->route('superadmin.users')->with('success', 'User berhasil ditambahkan.');
@@ -134,21 +134,31 @@ class SuperadminDashboardController extends Controller
         return redirect()->route('superadmin.users')->with('success', 'User berhasil diperbarui.');
     }
 
-    public function deleteUser(User $user)
+    public function deleteUser(Request $request, User $user)
     {
         abort_unless(Auth::user()?->role?->slug === 'superadmin', 403);
 
         if ($user->is(Auth::user())) {
-            return back()->withErrors(['user' => 'Anda tidak dapat menghapus akun yang sedang digunakan.']);
+            $message = 'Anda tidak dapat menghapus akun yang sedang digunakan.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->withErrors(['user' => $message]);
         }
 
         if ($user->peminjamans()->exists() || $user->arsips()->exists() || $user->validations()->exists()) {
-            return back()->withErrors(['user' => 'User masih memiliki data terkait dan tidak dapat dihapus.']);
+            $message = 'User masih memiliki data terkait dan tidak dapat dihapus.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : back()->withErrors(['user' => $message]);
         }
 
         $user->delete();
 
-        return back()->with('success', 'User berhasil dihapus.');
+        return $request->expectsJson()
+            ? response()->json(['message' => 'User berhasil dihapus.'])
+            : back()->with('success', 'User berhasil dihapus.');
     }
 
     public function activeLoans(Request $request)
@@ -257,10 +267,14 @@ class SuperadminDashboardController extends Controller
             'tanda_tangan' => ['required', 'in:digital,konvensional'],
             'keterangan' => ['nullable', 'string'],
             'file_arsip' => ['required', 'file', 'mimes:pdf,doc,docx,zip,rar,jpg,jpeg,png,gif,bmp,webp', 'max:5120'],
-            'submission_token' => ['required', 'uuid', 'unique:arsips,submission_token'],
+            'submission_token' => ['required', 'uuid'],
         ], [
             'file_arsip.max' => 'Ukuran file maksimal 5 MB.',
+            'nama_arsip.required' => 'Nama surat wajib diisi.',
             'nomor_dokumen.max' => 'Nomor dokumen maksimal 255 karakter.',
+            'tanggal_dokumen.required' => 'Tanggal upload wajib diisi.',
+            'tanda_tangan.required' => 'Tanda tangan wajib dipilih.',
+            'file_arsip.required' => 'File arsip wajib diunggah.',
         ]);
 
         $klasifikasi = KlasifikasiArsip::query()->findOrFail($validatedData['klasifikasi_arsip_id']);
@@ -269,7 +283,7 @@ class SuperadminDashboardController extends Controller
 
         try {
             DB::transaction(function () use ($file, $validatedData, $klasifikasi, &$storedPath) {
-                $storedPath = $file->store('arsip', 'public');
+                $storedPath = $file->store('arsip', 'arsip');
                 if (! is_string($storedPath) || $storedPath === '') {
                     throw new \RuntimeException('File arsip gagal disimpan.');
                 }
@@ -293,8 +307,8 @@ class SuperadminDashboardController extends Controller
                 ]);
             });
         } catch (QueryException $exception) {
-            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('arsip')->exists($storedPath)) {
+                Storage::disk('arsip')->delete($storedPath);
             }
 
             $existingArchive = Arsip::where('submission_token', $validatedData['submission_token'])->first();
@@ -312,8 +326,8 @@ class SuperadminDashboardController extends Controller
 
             throw $exception;
         } catch (\Throwable $exception) {
-            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('arsip')->exists($storedPath)) {
+                Storage::disk('arsip')->delete($storedPath);
             }
 
             throw $exception;
@@ -373,7 +387,7 @@ class SuperadminDashboardController extends Controller
 
         if ($request->hasFile('file_arsip')) {
             $file = $request->file('file_arsip');
-            $newFilePath = $file->store('arsip', 'public');
+            $newFilePath = $file->store('arsip', 'arsip');
             if (! is_string($newFilePath) || $newFilePath === '') {
                 throw new \RuntimeException('File arsip gagal disimpan.');
             }
@@ -399,13 +413,13 @@ class SuperadminDashboardController extends Controller
                     'file_size' => $request->hasFile('file_arsip') ? $request->file('file_arsip')->getSize() : ($removeExistingFile ? null : $arsip->file_size),
                 ]);
 
-                if (($request->hasFile('file_arsip') || $removeExistingFile) && $oldFilePath && $oldFilePath !== $newFilePath && Storage::disk('public')->exists($oldFilePath)) {
-                    Storage::disk('public')->delete($oldFilePath);
+                if (($request->hasFile('file_arsip') || $removeExistingFile) && $oldFilePath && $oldFilePath !== $newFilePath && Storage::disk('arsip')->exists($oldFilePath)) {
+                    Storage::disk('arsip')->delete($oldFilePath);
                 }
             });
         } catch (\Throwable $exception) {
-            if ($request->hasFile('file_arsip') && $newFilePath && Storage::disk('public')->exists($newFilePath)) {
-                Storage::disk('public')->delete($newFilePath);
+            if ($request->hasFile('file_arsip') && $newFilePath && Storage::disk('arsip')->exists($newFilePath)) {
+                Storage::disk('arsip')->delete($newFilePath);
             }
 
             throw $exception;
@@ -450,8 +464,8 @@ class SuperadminDashboardController extends Controller
             'file_size' => null,
         ]));
 
-        if (Storage::disk('public')->exists($filePath)) {
-            Storage::disk('public')->delete($filePath);
+        if (Storage::disk('arsip')->exists($filePath)) {
+            Storage::disk('arsip')->delete($filePath);
         }
 
         return response()->json(['success' => true, 'message' => 'File arsip berhasil dihapus.']);
@@ -476,7 +490,7 @@ class SuperadminDashboardController extends Controller
     public function showArchiveFile(Arsip $arsip)
     {
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
 
         abort_unless($arsip->status !== 'dihapus', 404);
         abort_unless($arsip->file_path && $disk->exists($arsip->file_path), 404);
@@ -514,7 +528,7 @@ class SuperadminDashboardController extends Controller
         try {
             DB::transaction(fn () => $arsip->delete());
 
-            if ($filePath && Storage::disk('public')->exists($filePath) && ! Storage::disk('public')->delete($filePath)) {
+            if ($filePath && Storage::disk('arsip')->exists($filePath) && ! Storage::disk('arsip')->delete($filePath)) {
                 DB::transaction(fn () => $arsip->restore());
 
                 return back()->withErrors(['arsip' => 'File arsip tidak dapat dihapus dari storage.']);

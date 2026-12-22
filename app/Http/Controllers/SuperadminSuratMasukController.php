@@ -95,7 +95,7 @@ class SuperadminSuratMasukController extends Controller
             'balasans.user',
         ]);
         $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
-        $hasFile = $filePath && Storage::disk('public')->exists($filePath);
+        $hasFile = $filePath && Storage::disk('arsip')->exists($filePath);
 
         return view('Super_Admin.detail_surat_masuk', [
             'peminjaman' => $peminjaman,
@@ -125,7 +125,7 @@ class SuperadminSuratMasukController extends Controller
             'balasans.user',
         ]);
         $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
-        $hasFile = $filePath && Storage::disk('public')->exists($filePath);
+        $hasFile = $filePath && Storage::disk('arsip')->exists($filePath);
 
         return view('Super_Admin.form_balas_peminjaman', [
             'peminjaman' => $peminjaman,
@@ -155,9 +155,17 @@ class SuperadminSuratMasukController extends Controller
         $this->ensureApprovedPeminjamanBelongsToPokja($peminjaman, $pokja);
 
         $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
-        abort_unless($filePath && Storage::disk('public')->exists($filePath), 404);
+        abort_unless($filePath && Storage::disk('arsip')->exists($filePath), 404);
 
-        return response()->file(Storage::disk('public')->path($filePath));
+        return Storage::disk('arsip')->response(
+            $filePath,
+            basename($filePath),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
     }
 
     private function ensureApprovedPeminjamanBelongsToPokja(Peminjaman $peminjaman, Pokja $pokja): void
@@ -186,7 +194,7 @@ class SuperadminSuratMasukController extends Controller
             ->with('user')
             ->paginate(10)
             ->withQueryString();
-        $hasFile = $arsip->file_path && Storage::disk('public')->exists($arsip->file_path);
+        $hasFile = $arsip->file_path && Storage::disk('arsip')->exists($arsip->file_path);
 
         return view('Super_Admin.form_reply_surat_masuk', [
             'pokja' => $pokja,
@@ -212,7 +220,7 @@ class SuperadminSuratMasukController extends Controller
             'latestPeminjaman',
             'uploader',
         ]);
-        $hasFile = $arsip->file_path && Storage::disk('public')->exists($arsip->file_path);
+        $hasFile = $arsip->file_path && Storage::disk('arsip')->exists($arsip->file_path);
 
         return view('Super_Admin.detail_surat_masuk', [
             'arsip' => $arsip,
@@ -242,7 +250,7 @@ class SuperadminSuratMasukController extends Controller
 
         try {
             if ($request->hasFile('lampiran_balasan')) {
-                $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'public');
+                $attachmentPath = $request->file('lampiran_balasan')->store('balasan-surat', 'arsip');
                 if (! is_string($attachmentPath) || $attachmentPath === '') {
                     throw new \RuntimeException('Lampiran balasan gagal disimpan.');
                 }
@@ -255,8 +263,8 @@ class SuperadminSuratMasukController extends Controller
                 'attachment_path' => $attachmentPath,
             ]);
         } catch (\Throwable $exception) {
-            if ($attachmentPath && Storage::disk('public')->exists($attachmentPath)) {
-                Storage::disk('public')->delete($attachmentPath);
+            if ($attachmentPath && Storage::disk('arsip')->exists($attachmentPath)) {
+                Storage::disk('arsip')->delete($attachmentPath);
             }
 
             throw $exception;
@@ -267,16 +275,37 @@ class SuperadminSuratMasukController extends Controller
             ->with('success', 'Balasan berhasil disimpan.');
     }
 
+    public function showReplyFile(string $pokjaSlug, Arsip $arsip, SuratMasukBalasan $balasan)
+    {
+        abort_unless(isset(self::POKJA_VIEWS[Str::slug($pokjaSlug)]), 404);
+        abort_unless(
+            (int) $balasan->arsip_id === (int) $arsip->id
+                && $balasan->attachment_path
+                && Storage::disk('arsip')->exists($balasan->attachment_path),
+            404
+        );
+
+        return Storage::disk('arsip')->response(
+            $balasan->attachment_path,
+            basename($balasan->attachment_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
+    }
+
     public function showFile(string $pokjaSlug, Arsip $arsip)
     {
         $config = self::POKJA_VIEWS[Str::slug($pokjaSlug)] ?? null;
         abort_unless($config, 404);
         $pokja = Pokja::where('slug', $config['slug'])->firstOrFail();
         abort_unless((int) $arsip->pokja_id === (int) $pokja->id && $arsip->status !== 'dihapus', 404);
-        abort_unless($arsip->file_path && Storage::disk('public')->exists($arsip->file_path), 404);
+        abort_unless($arsip->file_path && Storage::disk('arsip')->exists($arsip->file_path), 404);
 
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
 
         return $disk->response(
             $arsip->file_path,

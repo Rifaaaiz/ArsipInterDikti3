@@ -77,7 +77,9 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-sm">
                             @forelse ($peminjamans as $peminjaman)
-                                @php($filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path)
+                                @php
+                                    $filePath = $peminjaman->file_pengajuan ?: $peminjaman->arsip?->file_path;
+                                @endphp
                                 <tr class="hover:bg-gray-50 transition">
                                     <td class="py-3.5 px-6 text-gray-600 font-medium">{{ $peminjaman->nama_surat }}</td>
                                     <td class="py-3.5 px-6 text-gray-500">{{ $peminjaman->nomor_dokumen ?: $peminjaman->arsip?->nomor_dokumen ?: '-' }}</td>

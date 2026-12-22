@@ -31,6 +31,7 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('super-admin')->group(fun
     Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}/balas', [SuperadminSuratMasukController::class, 'replyForm'])->name('superadmin.surat-masuk.balas');
     Route::post('/pokja/{pokjaSlug}/surat-masuk/{arsip}/balas', [SuperadminSuratMasukController::class, 'storeReply'])->name('superadmin.surat-masuk.balas.store');
     Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}', [SuperadminSuratMasukController::class, 'show'])->name('superadmin.surat-masuk.detail');
+    Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}/balasan/{balasan}/file', [SuperadminSuratMasukController::class, 'showReplyFile'])->name('superadmin.surat-masuk.balasan.file');
     Route::get('/pokja/{pokjaSlug}/surat-masuk/{arsip}/file', [SuperadminSuratMasukController::class, 'showFile'])->name('superadmin.surat-masuk.file');
     Route::get('/arsip/{arsip}/edit', [SuperadminDashboardController::class, 'editArchive'])->name('superadmin.arsip.edit');
     Route::put('/arsip/{arsip}/edit', [SuperadminDashboardController::class, 'updateArchive'])->name('superadmin.arsip.update');

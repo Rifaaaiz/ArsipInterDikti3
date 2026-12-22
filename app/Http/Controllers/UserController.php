@@ -469,7 +469,7 @@ class UserController extends Controller
             404
         );
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('arsip');
         abort_unless($arsip->file_path && $disk->exists($arsip->file_path), 404);
 
         return $disk->response(
@@ -576,7 +576,7 @@ class UserController extends Controller
 
         try {
             DB::transaction(function () use ($file, $validatedData, $pokjaId, $user, $klasifikasi, $tanggalDokumen, &$storedPath) {
-                $storedPath = $file->store('arsip', 'public');
+                $storedPath = $file->store('arsip', 'arsip');
 
                 Arsip::create([
                     'nama_arsip' => $validatedData['nama_arsip'],
@@ -596,8 +596,8 @@ class UserController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            if ($storedPath && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath && Storage::disk('arsip')->exists($storedPath)) {
+                Storage::disk('arsip')->delete($storedPath);
             }
 
             throw $e;
@@ -931,11 +931,19 @@ class UserController extends Controller
 
         abort_unless(
             $balasan->attachment_path
-                && Storage::disk('public')->exists($balasan->attachment_path),
+                && Storage::disk('arsip')->exists($balasan->attachment_path),
             404
         );
 
-        return response()->file(Storage::disk('public')->path($balasan->attachment_path));
+        return Storage::disk('arsip')->response(
+            $balasan->attachment_path,
+            basename($balasan->attachment_path),
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
     }
 
     public function ajukan()
@@ -1020,7 +1028,7 @@ class UserController extends Controller
                 if ($request->hasFile('file_pengajuan')) {
                     $filePath = $request
                         ->file('file_pengajuan')
-                        ->store('pengajuan-peminjaman', 'public');
+                        ->store('pengajuan-peminjaman', 'arsip');
                     if (! is_string($filePath) || $filePath === '') {
                         throw new \RuntimeException('File pengajuan gagal disimpan.');
                     }
@@ -1043,8 +1051,8 @@ class UserController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            if ($filePath && Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
+            if ($filePath && Storage::disk('arsip')->exists($filePath)) {
+                Storage::disk('arsip')->delete($filePath);
             }
 
             throw $e;

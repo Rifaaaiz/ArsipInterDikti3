@@ -18,6 +18,7 @@ Route::middleware(['auth', 'role:ketua_pokja'])->prefix('ketua-pokja')->group(fu
     Route::patch('/validasi/{peminjaman}', [PeminjamanApprovalController::class, 'ketuaDecision'])->name('ketua.peminjaman.decision');
     Route::get('/peminjaman/{peminjaman}/file', [PeminjamanApprovalController::class, 'showSubmissionFile'])->name('ketua.peminjaman.file');
     Route::get('/history', [KetuaPokjaController::class, 'history'])->name('ketua.history');
+    Route::get('/arsip/{arsip}/file', [UserController::class, 'showHistoryArchiveFile'])->name('ketua.arsip.file');
     Route::get('/seluruh-arsip', [UserController::class, 'seluruhArsip'])->name('ketua.arsip.seluruh');
     Route::get('/seluruh-arsip/{arsipId}/metadata', [UserController::class, 'metadataSeluruhArsip'])->name('ketua.arsip.seluruh.metadata');
     Route::get('/profil', fn () => view('Ketua_Pokja.profile_ketuapokja'));

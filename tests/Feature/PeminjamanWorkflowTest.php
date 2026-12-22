@@ -293,7 +293,7 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_superadmin_approval_and_reply_activate_loan_and_user_can_only_view(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$admin, $ketua, $superadmin] = $this->loanActors();
         $nomorDokumen = 'LD/III-01.02/2026';
         $starts = now()->toDateString();
@@ -334,7 +334,7 @@ class PeminjamanWorkflowTest extends TestCase
             ->get(route('peminjaman.ajukan'))
             ->assertOk()
             ->assertSee($nomorDokumen);
-        $this->assertTrue(Storage::disk('public')->exists($peminjaman->file_pengajuan));
+        $this->assertTrue(Storage::disk('arsip')->exists($peminjaman->file_pengajuan));
         $this->actingAs($admin);
         $dashboard = $this->get('/dashboard-pokja')->assertOk();
         $this->assertDashboardActiveLoanCount($dashboard->getContent(), 0);
@@ -445,7 +445,7 @@ class PeminjamanWorkflowTest extends TestCase
         $this->assertSame($superadmin->id, $balasan->user_id);
         $this->assertNull($balasan->sender_pokja_id);
         $this->assertNotNull($balasan->created_at);
-        $this->assertTrue(Storage::disk('public')->exists($balasan->attachment_path));
+        $this->assertTrue(Storage::disk('arsip')->exists($balasan->attachment_path));
         $this->assertSame('aktif', $peminjaman->fresh()->status);
         $this->assertSame($starts, $peminjaman->fresh()->tanggal_mulai->toDateString());
         $this->assertSame($ends, $peminjaman->fresh()->tanggal_selesai->toDateString());
@@ -595,12 +595,12 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_history_files_open_details_modal_before_file(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$borrower] = $this->loanActors();
         $borrower->update(['name' => 'Nama Tampilan']);
         DB::table('pokjas')->where('id', $borrower->pokja_id)->update(['name' => 'Kelembagaan']);
-        Storage::disk('public')->put('arsip/uji-popup.pdf', 'archive file');
-        Storage::disk('public')->put('peminjaman/uji-popup.pdf', 'loan file');
+        Storage::disk('arsip')->put('arsip/uji-popup.pdf', 'archive file');
+        Storage::disk('arsip')->put('peminjaman/uji-popup.pdf', 'loan file');
         $archive = Arsip::create([
             'nama_arsip' => 'Arsip Uji Popup',
             'nomor_dokumen' => 'ND/POPUP/001',
@@ -744,7 +744,7 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_pokja_cannot_access_another_groups_application_or_reply_file(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$admin, $ketua, $superadmin] = $this->loanActors();
         $otherAdmin = $this->user('user', 2, 'admin-other');
         $peminjaman = $this->createWaitingLoan($admin, 'Surat Rahasia');
@@ -753,7 +753,7 @@ class PeminjamanWorkflowTest extends TestCase
             route('superadmin.peminjaman.decision', $peminjaman),
             ['decision' => 'approve']
         );
-        Storage::disk('public')->put('balasan-surat/private.pdf', 'private');
+        Storage::disk('arsip')->put('balasan-surat/private.pdf', 'private');
         $superadminReply = SuratMasukBalasan::create([
             'peminjaman_id' => $peminjaman->id,
             'user_id' => $superadmin->id,
@@ -779,11 +779,11 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_admin_tu_can_view_archive_document_from_archive_report(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         $adminTu = $this->user('admin_tu', null, 'admin-tu');
         $filePath = 'arsip/laporan-uji.pdf';
         $fileContents = "%PDF-1.4\nQA archive preview\n%%EOF";
-        Storage::disk('public')->put($filePath, $fileContents);
+        Storage::disk('arsip')->put($filePath, $fileContents);
         $arsip = Arsip::create([
             'nama_arsip' => 'Arsip QA',
             'file_path' => $filePath,
@@ -992,6 +992,70 @@ class PeminjamanWorkflowTest extends TestCase
         $this->assertTrue(Hash::check('newsecurepass123', $user->fresh()->password));
     }
 
+    public function test_superadmin_can_create_pokja_and_admin_tu_users_without_hidden_fields(): void
+    {
+        $superadmin = $this->user('superadmin', null, 'superadmin');
+        DB::table('pokjas')->insert([
+            'id' => 1,
+            'name' => 'QA Kelompok Kerja',
+            'slug' => 'qa-kelompok-kerja',
+        ]);
+        $adminPokjaRole = Role::firstOrCreate(
+            ['slug' => 'user'],
+            ['name' => 'Admin Pokja']
+        );
+        $adminTuRole = Role::firstOrCreate(
+            ['slug' => 'admin_tu'],
+            ['name' => 'Admin TU']
+        );
+
+        foreach ([
+            [
+                'username' => 'QA_pokjabaru',
+                'role_id' => $adminPokjaRole->id,
+                'pokja_id' => 1,
+            ],
+            [
+                'username' => 'QA_admintu',
+                'role_id' => $adminTuRole->id,
+                'pokja_id' => '',
+            ],
+        ] as $userData) {
+            $this->actingAs($superadmin)
+                ->post(route('superadmin.users.store'), $userData + ['password' => '12345678'])
+                ->assertRedirect(route('superadmin.users'))
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('success', 'User berhasil ditambahkan.');
+
+            $createdUser = User::where('username', $userData['username'])->firstOrFail();
+            $this->assertSame($userData['username'], $createdUser->name);
+            $this->assertSame('active', $createdUser->status);
+            $this->assertSame($userData['pokja_id'] === '' ? null : 1, $createdUser->pokja_id);
+        }
+
+        $this->actingAs($superadmin)
+            ->post(route('superadmin.users.store'), [
+                'username' => 'QA_invalid_user',
+                'password' => 'short',
+                'role_id' => $adminTuRole->id,
+                'pokja_id' => '',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('password');
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.users'))
+            ->assertOk()
+            ->assertSee('The password field must be at least 8 characters.')
+            ->assertSee('role="alert"', false);
+
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->post('/login', [
+            'username' => 'QA_pokjabaru',
+            'password' => '12345678',
+        ])->assertRedirect('/dashboard-pokja');
+    }
+
     public function test_superadmin_cannot_disable_own_account_when_editing_users(): void
     {
         $superadmin = $this->user('superadmin', null, 'superadmin');
@@ -1045,11 +1109,11 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_superadmin_can_view_archive_document_inline(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         $superadmin = $this->user('superadmin', null, 'superadmin');
         $filePath = 'arsip/laporan-superadmin-uji.pdf';
         $fileContents = "%PDF-1.4\nQA archive preview\n%%EOF";
-        Storage::disk('public')->put($filePath, $fileContents);
+        Storage::disk('arsip')->put($filePath, $fileContents);
         $arsip = Arsip::create([
             'nama_arsip' => 'Arsip QA Superadmin',
             'file_path' => $filePath,
@@ -1074,9 +1138,81 @@ class PeminjamanWorkflowTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_superadmin_archive_edit_uses_authorized_file_route(): void
+    {
+        Storage::fake('arsip');
+        Schema::create('arsip_vitals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('arsip_id')->unique();
+            $table->string('status')->default('aktif');
+            $table->timestamps();
+        });
+        $superadmin = $this->user('superadmin', null, 'superadmin');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+        $filePath = 'arsip/QA_arsip-lama.pdf';
+        Storage::disk('arsip')->put($filePath, 'QA file contents');
+        $arsip = Arsip::create([
+            'nama_arsip' => 'QA Arsip Edit',
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'file_path' => $filePath,
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.arsip.edit', $arsip))
+            ->assertOk()
+            ->assertSee(route('superadmin.arsip.file.show', $arsip), false)
+            ->assertDontSee(asset('storage/' . $filePath), false);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.arsip.file.show', $arsip))
+            ->assertOk();
+
+        $this->actingAs($superadmin)
+            ->put(route('superadmin.arsip.update', $arsip), [
+                'nama_arsip' => 'QA Arsip Diperbarui',
+                'kategori_arsip_id' => 1,
+                'sifat_surat_id' => 1,
+                'tanggal_dokumen' => now()->toDateString(),
+                'tanda_tangan' => 'digital',
+                'file_arsip' => UploadedFile::fake()->createWithContent('QA_arsip-baru.pdf', "%PDF-1.4\nQA updated\n%%EOF"),
+            ])
+            ->assertRedirect(route('superadmin.arsip.laporan'))
+            ->assertSessionHas('success', 'Arsip berhasil diperbarui.');
+
+        $arsip->refresh();
+        $this->assertNotSame($filePath, $arsip->file_path);
+        Storage::disk('arsip')->assertMissing($filePath);
+        Storage::disk('arsip')->assertExists($arsip->file_path);
+        $updatedFileResponse = $this->actingAs($superadmin)
+            ->get(route('superadmin.arsip.file.show', $arsip))
+            ->assertOk();
+        $this->assertSame("%PDF-1.4\nQA updated\n%%EOF", $updatedFileResponse->streamedContent());
+    }
+
+    public function test_final_validation_date_filter_matches_loan_start_date(): void
+    {
+        [$borrower, $ketua] = $this->loanActors();
+        $peminjaman = $this->createWaitingLoan($borrower, 'QA Tanggal Validasi');
+        $peminjaman->update(['tanggal_mulai' => '2026-01-15']);
+        $this->approveForFinalValidation($peminjaman, $ketua);
+        $adminTu = $this->user('admin_tu', null, 'QA_admin_tu_filter');
+
+        $response = $this->actingAs($adminTu)
+            ->get(route('admin-tu.peminjaman.validasi', [
+                'search' => 'QA Tanggal Validasi',
+                'tanggal_dokumen' => '2026-01-15',
+            ]))
+            ->assertOk();
+
+        $this->assertSame(1, $response->viewData('pengajuan')->total());
+    }
+
     public function test_failed_superadmin_reply_keeps_loan_waiting_and_does_not_keep_uploaded_file(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$admin, $ketua, $superadmin] = $this->loanActors();
         $peminjaman = $this->createWaitingLoan($admin);
         $this->approveForFinalValidation($peminjaman, $ketua);
@@ -1102,12 +1238,12 @@ class PeminjamanWorkflowTest extends TestCase
 
         $this->assertSame('disetujui', $peminjaman->fresh()->status);
         $this->assertDatabaseCount('surat_masuk_balasan', 0);
-        $this->assertSame([], Storage::disk('public')->allFiles('balasan-surat'));
+        $this->assertSame([], Storage::disk('arsip')->allFiles('balasan-surat'));
     }
 
     public function test_superadmin_reply_activates_loan_without_changing_period_and_expiry_keeps_history(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$admin, $ketua, $superadmin] = $this->loanActors();
         $peminjaman = $this->createWaitingLoan($admin, 'Permohonan masa aktif');
         $peminjaman->update([
@@ -1134,7 +1270,7 @@ class PeminjamanWorkflowTest extends TestCase
         $this->assertSame($endDate, $peminjaman->fresh()->tanggal_selesai->toDateString());
         $this->assertTrue(Peminjaman::activeNow()->whereKey($peminjaman->id)->exists());
         $balasanSuperadmin = SuratMasukBalasan::firstOrFail();
-        $this->assertTrue(Storage::disk('public')->exists($balasanSuperadmin->attachment_path));
+        $this->assertTrue(Storage::disk('arsip')->exists($balasanSuperadmin->attachment_path));
         $this->actingAs($admin)
             ->get(route('pokja.peminjaman.aktif'))
             ->assertOk()
@@ -1404,7 +1540,7 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_archive_document_number_accepts_255_and_rejects_256_characters(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         $superadmin = $this->user('superadmin', null, 'superadmin');
         DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'Surat', 'slug' => 'surat']);
         DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'Biasa']);
@@ -1443,6 +1579,183 @@ class PeminjamanWorkflowTest extends TestCase
         $this->assertSame($beforeCount, Arsip::count());
     }
 
+    public function test_superadmin_archive_upload_shows_indonesian_required_field_errors(): void
+    {
+        Storage::fake('arsip');
+        $superadmin = $this->user('superadmin', null, 'QA_superadmin_required_fields');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+        DB::table('klasifikasi_arsips')->insert(['id' => 1, 'kode' => 'QA.01', 'judul' => 'QA Umum']);
+
+        $validFields = [
+            'nama_arsip' => 'QA Arsip Wajib',
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'klasifikasi_arsip_id' => 1,
+            'tanggal_dokumen' => now()->toDateString(),
+            'tanda_tangan' => 'digital',
+            'file_arsip' => UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf'),
+        ];
+        $missingFields = [
+            'nama_arsip' => 'Nama surat wajib diisi.',
+            'tanggal_dokumen' => 'Tanggal upload wajib diisi.',
+            'tanda_tangan' => 'Tanda tangan wajib dipilih.',
+            'file_arsip' => 'File arsip wajib diunggah.',
+        ];
+
+        foreach ($missingFields as $field => $message) {
+            $payload = $validFields;
+            unset($payload[$field]);
+            $payload['submission_token'] = (string) \Illuminate\Support\Str::uuid();
+            if ($field !== 'file_arsip') {
+                $payload['file_arsip'] = UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf');
+            }
+
+            $this->actingAs($superadmin)
+                ->post(route('superadmin.arsip.store'), $payload)
+                ->assertSessionHasErrors([$field => $message]);
+        }
+
+        $this->assertSame(0, Arsip::count());
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.arsip.form'))
+            ->assertOk()
+            ->assertSee('novalidate', false)
+            ->assertSee('File arsip wajib diunggah.');
+    }
+
+    public function test_admin_tu_archive_form_posts_missing_pokja_for_indonesian_validation(): void
+    {
+        Storage::fake('arsip');
+        $adminTu = $this->user('admin_tu', null, 'QA_admin_tu_required_pokja');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+
+        $this->actingAs($adminTu)
+            ->post(route('admin-tu.arsip.store'), [
+                'nama_arsip' => 'QA Arsip Tanpa Pokja',
+                'kategori_arsip_id' => 1,
+                'sifat_surat_id' => 1,
+                'tanggal_dokumen' => now()->toDateString(),
+                'file_arsip' => UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors([
+                'pokja_id' => 'Arsip tujuan / kelompok kerja wajib dipilih.',
+            ]);
+
+        $this->actingAs($adminTu)
+            ->get(route('admin-tu.arsip.form'))
+            ->assertOk()
+            ->assertSee('novalidate', false);
+        $this->assertSame(0, Arsip::count());
+    }
+
+    public function test_duplicate_archive_submission_token_returns_idempotent_success_message(): void
+    {
+        Storage::fake('arsip');
+        $superadmin = $this->user('superadmin', null, 'QA_superadmin_duplicate_archive');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+        DB::table('klasifikasi_arsips')->insert(['id' => 1, 'kode' => 'QA.01', 'judul' => 'QA Umum']);
+        $token = (string) \Illuminate\Support\Str::uuid();
+        $payload = [
+            'nama_arsip' => 'QA Arsip Idempoten',
+            'kategori_arsip_id' => 1,
+            'sifat_surat_id' => 1,
+            'klasifikasi_arsip_id' => 1,
+            'tanggal_dokumen' => now()->toDateString(),
+            'tanda_tangan' => 'digital',
+            'submission_token' => $token,
+            'file_arsip' => UploadedFile::fake()->create('QA_arsip-pertama.pdf', 10, 'application/pdf'),
+        ];
+
+        $this->actingAs($superadmin)
+            ->post(route('superadmin.arsip.store'), $payload)
+            ->assertRedirect(route('superadmin.arsip.laporan'));
+
+        $payload['file_arsip'] = UploadedFile::fake()->create('QA_arsip-duplikat.pdf', 10, 'application/pdf');
+        $this->actingAs($superadmin)
+            ->post(route('superadmin.arsip.store'), $payload)
+            ->assertRedirect(route('superadmin.arsip.laporan'))
+            ->assertSessionHas('success', 'Pengiriman ganda diabaikan; arsip sudah tersimpan.');
+
+        $this->assertSame(1, Arsip::count());
+        $this->assertCount(1, Storage::disk('arsip')->allFiles('arsip'));
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.arsip.form'))
+            ->assertOk()
+            ->assertSee('back_forward', false)
+            ->assertSee('sessionStorage.setItem(storageKey', false);
+    }
+
+    public function test_pokja_archive_required_fields_use_server_validation_messages(): void
+    {
+        Storage::fake('arsip');
+        $user = $this->user('user', 1, 'QA_user_required_fields');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+
+        $validFields = [
+            'nama_arsip' => 'QA Arsip Wajib',
+            'jenis_surat_id' => 1,
+            'sifat_surat_id' => 1,
+            'tanggal_dokumen' => now()->toDateString(),
+            'tanda_tangan' => 'digital',
+            'file_arsip' => UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf'),
+        ];
+        $missingFields = [
+            'nama_arsip' => 'Nama surat wajib diisi.',
+            'tanggal_dokumen' => 'Tanggal upload wajib diisi.',
+            'tanda_tangan' => 'Tanda tangan wajib dipilih.',
+            'file_arsip' => 'File arsip wajib diunggah.',
+        ];
+
+        foreach ($missingFields as $field => $message) {
+            $payload = $validFields;
+            unset($payload[$field]);
+            if ($field !== 'file_arsip') {
+                $payload['file_arsip'] = UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf');
+            }
+
+            $this->actingAs($user)
+                ->post(route('arsip.store'), $payload)
+                ->assertSessionHasErrors([$field => $message]);
+        }
+
+        $this->assertSame(0, Arsip::count());
+        $this->actingAs($user)
+            ->get(route('arsip.form'))
+            ->assertOk()
+            ->assertSee('novalidate', false)
+            ->assertDontSee('reportValidity()', false);
+    }
+
+    public function test_superadmin_cannot_delete_own_account_and_sees_error_message(): void
+    {
+        $superadmin = $this->user('superadmin', null, 'QA_self_delete');
+
+        $this->actingAs($superadmin)
+            ->deleteJson(route('superadmin.users.delete', $superadmin))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Anda tidak dapat menghapus akun yang sedang digunakan.');
+
+        $this->actingAs($superadmin)
+            ->from(route('superadmin.users'))
+            ->delete(route('superadmin.users.delete', $superadmin))
+            ->assertRedirect(route('superadmin.users'))
+            ->assertSessionHasErrors([
+                'user' => 'Anda tidak dapat menghapus akun yang sedang digunakan.',
+            ]);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.users'))
+            ->assertOk()
+            ->assertSee('id="modal-error" class="flex', false)
+            ->assertSee('Anda tidak dapat menghapus akun yang sedang digunakan.');
+
+        $this->assertDatabaseHas('users', ['id' => $superadmin->id]);
+    }
+
     public function test_invalid_jenis_surat_filter_returns_validation_error_not_dashboard(): void
     {
         DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'Surat', 'slug' => 'surat']);
@@ -1456,7 +1769,7 @@ class PeminjamanWorkflowTest extends TestCase
 
     public function test_reply_attachment_size_formats_and_history_access_are_validated(): void
     {
-        Storage::fake('public');
+        Storage::fake('arsip');
         [$borrower, $chair, $superadmin] = $this->loanActors();
         $peminjaman = $this->createWaitingLoan($borrower, 'Lampiran Uji');
         $peminjaman->update(['status' => 'disetujui']);
@@ -1481,7 +1794,7 @@ class PeminjamanWorkflowTest extends TestCase
         $pdfReply->assertRedirect();
         $pdfBalasan = $peminjaman->fresh()->balasans()->firstOrFail();
         $this->assertNotNull($pdfBalasan->attachment_path);
-        Storage::disk('public')->assertExists($pdfBalasan->attachment_path);
+        Storage::disk('arsip')->assertExists($pdfBalasan->attachment_path);
 
         $jpgReply = $this->actingAs($superadmin)->post(
             route('superadmin.peminjaman.balasan.store', $peminjaman),
@@ -1493,11 +1806,80 @@ class PeminjamanWorkflowTest extends TestCase
         $jpgReply->assertRedirect();
         $jpgBalasan = $peminjaman->fresh()->balasans()->where('isi_balasan', 'Lampiran JPG')->firstOrFail();
         $this->assertNotNull($jpgBalasan->attachment_path);
-        Storage::disk('public')->assertExists($jpgBalasan->attachment_path);
+        Storage::disk('arsip')->assertExists($jpgBalasan->attachment_path);
 
         $this->actingAs($superadmin)
             ->get(route('superadmin.peminjaman.balasan.file', [$peminjaman, $jpgBalasan]))
             ->assertOk();
+    }
+
+    public function test_reply_form_keeps_invalid_attachment_selected_for_browser_validation(): void
+    {
+        [$borrower, $chair, $superadmin] = $this->loanActors();
+        DB::table('pokjas')->where('id', 1)->update([
+            'slug' => 'anti-dosa-pendidikan-dan-integritas-akademik',
+        ]);
+        $peminjaman = $this->createWaitingLoan($borrower, 'QA Lampiran Form');
+        $peminjaman->update(['status' => 'disetujui']);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.surat-masuk.peminjaman.balas', ['adia', $peminjaman]))
+            ->assertOk()
+            ->assertSee("error.textContent = 'Ukuran file maksimal 5 MB.';", false)
+            ->assertSee('form?.addEventListener(\'submit\'', false)
+            ->assertDontSee("input.value = '';", false);
+    }
+
+    public function test_admin_tu_archive_rejects_256_character_document_number(): void
+    {
+        Storage::fake('arsip');
+        $adminTu = $this->user('admin_tu', null, 'QA_admin_tu_archive');
+        DB::table('jenis_surats')->insert(['id' => 1, 'name' => 'QA Surat', 'slug' => 'qa-surat']);
+        DB::table('sifat_surats')->insert(['id' => 1, 'name' => 'QA Biasa']);
+        DB::table('pokjas')->insert(['id' => 1, 'name' => 'QA Pokja', 'slug' => 'qa-pokja']);
+
+        $this->actingAs($adminTu)
+            ->post(route('admin-tu.arsip.store'), [
+                'nama_arsip' => 'QA Arsip Terlalu Panjang',
+                'nomor_dokumen' => str_repeat('Q', 256),
+                'kategori_arsip_id' => 1,
+                'sifat_surat_id' => 1,
+                'pokja_id' => 1,
+                'tanggal_dokumen' => now()->toDateString(),
+                'file_arsip' => UploadedFile::fake()->create('QA_arsip.pdf', 10, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors([
+                'nomor_dokumen' => 'Nomor dokumen maksimal 255 karakter.',
+            ]);
+
+        $this->assertSame(0, Arsip::count());
+    }
+
+    public function test_user_with_related_data_gets_delete_error_message(): void
+    {
+        [$borrower, $chair, $superadmin] = $this->loanActors();
+        $this->createWaitingLoan($borrower, 'QA Data Terkait');
+
+        $this->actingAs($superadmin)
+            ->deleteJson(route('superadmin.users.delete', $borrower))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'User masih memiliki data terkait dan tidak dapat dihapus.');
+
+        $this->actingAs($superadmin)
+            ->from(route('superadmin.users'))
+            ->delete(route('superadmin.users.delete', $borrower))
+            ->assertRedirect(route('superadmin.users'))
+            ->assertSessionHasErrors([
+                'user' => 'User masih memiliki data terkait dan tidak dapat dihapus.',
+            ]);
+
+        $this->actingAs($superadmin)
+            ->get(route('superadmin.users'))
+            ->assertOk()
+            ->assertSee('id="modal-error" class="flex', false)
+            ->assertSee('User masih memiliki data terkait dan tidak dapat dihapus.');
+
+        $this->assertDatabaseHas('users', ['id' => $borrower->id]);
     }
 
     public function test_superuser_sidebar_uses_full_labels_without_team_icons(): void

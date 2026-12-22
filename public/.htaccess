@@ -19,3 +19,15 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Sembunyikan versi PHP (temuan F-01). Security headers lain dipasang oleh
+# middleware App\Http\Middleware\SecurityHeaders, jangan diduplikasi di sini.
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+</IfModule>
+
+# Tolak akses ke file tersembunyi (.env, .git, .htaccess, dll.).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

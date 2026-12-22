@@ -196,7 +196,7 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     @if ($item->file_path)
-                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
+                                        <a href="{{ $item->jenis === 'peminjaman' ? route('ketua.peminjaman.file', $item->id) : route('ketua.arsip.file', $item->id) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">Lihat</a>
                                     @else
                                         <span class="text-xs text-gray-400">File tidak tersedia</span>
                                     @endif

@@ -204,7 +204,7 @@
                                     <td class="px-5 py-4">
                                         <div class="flex items-center gap-2">
                                             @if ($arsip->file_path)
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($arsip->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+                                                <a href="{{ route('superadmin.arsip.file.show', $arsip) }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-md bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
                                                     Lihat
                                                 </a>
                                             @else

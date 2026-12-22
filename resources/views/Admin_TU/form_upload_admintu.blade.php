@@ -78,7 +78,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('admin-tu.arsip.store') }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('admin-tu.arsip.store') }}" method="POST" enctype="multipart/form-data" novalidate>
                     @csrf
 
                     <div class="mb-5">
