@@ -146,6 +146,7 @@ class CloudinaryPrivateAdapter implements FilesystemAdapter
                 'invalidate' => true,
                 'use_filename' => false,
                 'unique_filename' => false,
+                'filename_override' => basename($path),
             ]);
             unset($this->headCache[$path]);
         } catch (Throwable $e) {

@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
         Storage::extend('cloudinary_private', function ($app, array $config) {
             $configuration = new Configuration((string) config('cloudinary.cloud_url'));
             $configuration->url->secure = true;
-            $configuration->url->longUrlSignature = true;
+            $configuration->url->longUrlSignature = false;
             $configuration->url->analytics = false;
 
             $adapter = new CloudinaryPrivateAdapter(

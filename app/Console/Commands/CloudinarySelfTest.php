@@ -53,7 +53,15 @@ class CloudinarySelfTest extends Command
             }
 
             $step('hapus', $disk->delete($path));
-            $step('tidak ada setelah hapus', ! $adapter->existsInCloud($path));
+            // Invalidasi CDN Cloudinary butuh beberapa detik setelah destroy.
+            $gone = false;
+            for ($i = 0; $i < 12 && ! $gone; $i++) {
+                $gone = ! $adapter->existsInCloud($path);
+                if (! $gone) {
+                    sleep(5);
+                }
+            }
+            $step('tidak ada setelah hapus', $gone);
         } catch (Throwable $e) {
             $step('exception', false, class_basename($e).': '.preg_replace('/[A-Za-z0-9_-]{25,}/', '<redacted>', $e->getMessage()));
         }
