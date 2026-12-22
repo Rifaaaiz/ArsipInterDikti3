@@ -248,7 +248,7 @@
                     @else
                         <span class="flex h-9 w-9 items-center justify-center text-gray-400" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span>
                     @endif
-                    @foreach ($peminjamans->getUrlRange(max(1, $peminjamans->currentPage() - 2), min($peminjamans->lastPage(), $peminjamans->currentPage() + 2)) as $page => $url)
+                    @foreach ($peminjamans->getUrlRange(max(1, min($peminjamans->currentPage(), $peminjamans->lastPage()) - 2), min($peminjamans->lastPage(), $peminjamans->currentPage() + 2)) as $page => $url)
                         <a href="{{ $url }}" @class(['flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-semibold transition', 'bg-blue-600 text-white' => $page === $peminjamans->currentPage(), 'text-gray-800 hover:bg-gray-200' => $page !== $peminjamans->currentPage()]) @if ($page === $peminjamans->currentPage()) aria-current="page" @endif>{{ $page }}</a>
                     @endforeach
                     @if ($peminjamans->nextPageUrl())

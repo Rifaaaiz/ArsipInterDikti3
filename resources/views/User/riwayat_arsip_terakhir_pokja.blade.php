@@ -252,7 +252,7 @@
             @if ($riwayatArsip->hasPages())
                 <div class="mt-6">
                     <nav class="flex justify-center gap-2" aria-label="Pagination">
-                        @foreach ($riwayatArsip->getUrlRange(max(1, $riwayatArsip->currentPage() - 2), min($riwayatArsip->lastPage(), $riwayatArsip->currentPage() + 2)) as $page => $url)
+                        @foreach ($riwayatArsip->getUrlRange(max(1, min($riwayatArsip->currentPage(), $riwayatArsip->lastPage()) - 2), min($riwayatArsip->lastPage(), $riwayatArsip->currentPage() + 2)) as $page => $url)
                             <a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $riwayatArsip->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $riwayatArsip->currentPage()])>{{ $page }}</a>
                         @endforeach
                     </nav>

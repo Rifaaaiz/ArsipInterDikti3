@@ -152,7 +152,7 @@
                     @else
                         <span class="flex h-9 w-9 items-center justify-center text-gray-400"><i class="fa-solid fa-arrow-left"></i></span>
                     @endif
-                    @foreach ($pengajuan->getUrlRange(max(1, $pengajuan->currentPage() - 2), min($pengajuan->lastPage(), $pengajuan->currentPage() + 2)) as $page => $url)
+                    @foreach ($pengajuan->getUrlRange(max(1, min($pengajuan->currentPage(), $pengajuan->lastPage()) - 2), min($pengajuan->lastPage(), $pengajuan->currentPage() + 2)) as $page => $url)
                         <a href="{{ $url }}" @class(['flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-semibold transition', 'bg-blue-600 text-white' => $page === $pengajuan->currentPage(), 'text-gray-800 hover:bg-gray-200' => $page !== $pengajuan->currentPage()]) @if ($page === $pengajuan->currentPage()) aria-current="page" @endif>{{ $page }}</a>
                     @endforeach
                     @if ($pengajuan->nextPageUrl())

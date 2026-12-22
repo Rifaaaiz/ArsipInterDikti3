@@ -228,7 +228,7 @@
                         @else
                             <span class="flex h-9 w-9 items-center justify-center text-gray-400"><i class="fa-solid fa-arrow-left"></i></span>
                         @endif
-                        @foreach ($history->getUrlRange(max(1, $history->currentPage() - 2), min($history->lastPage(), $history->currentPage() + 2)) as $page => $url)
+                        @foreach ($history->getUrlRange(max(1, min($history->currentPage(), $history->lastPage()) - 2), min($history->lastPage(), $history->currentPage() + 2)) as $page => $url)
                             <a href="{{ $url }}" @class(['flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-semibold transition', 'bg-blue-600 text-white' => $page === $history->currentPage(), 'text-gray-800 hover:bg-gray-200' => $page !== $history->currentPage()]) @if ($page === $history->currentPage()) aria-current="page" @endif>{{ $page }}</a>
                         @endforeach
                         @if ($history->nextPageUrl())

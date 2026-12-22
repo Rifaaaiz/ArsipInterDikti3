@@ -241,7 +241,7 @@
                         @else
                             <span aria-disabled="true" class="flex h-9 w-9 items-center justify-center text-gray-400"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
                         @endif
-                        @foreach ($arsips->getUrlRange(max(1, $arsips->currentPage() - 2), min($arsips->lastPage(), $arsips->currentPage() + 2)) as $page => $url)
+                        @foreach ($arsips->getUrlRange(max(1, min($arsips->currentPage(), $arsips->lastPage()) - 2), min($arsips->lastPage(), $arsips->currentPage() + 2)) as $page => $url)
                             @if ($page === $arsips->currentPage())
                                 <span aria-current="page" class="flex h-9 min-w-9 items-center justify-center rounded-md bg-blue-600 px-2 text-sm font-semibold text-white">{{ $page }}</span>
                             @else

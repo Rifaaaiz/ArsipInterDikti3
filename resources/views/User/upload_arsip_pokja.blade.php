@@ -169,7 +169,7 @@
             <!-- Pagination aman di dalam tag main, didorong ke kanan -->
             @if ($arsips instanceof \Illuminate\Contracts\Pagination\Paginator)
                 <div class="pb-8 flex justify-end">
-                    @if ($arsips->hasPages())<nav class="flex justify-center gap-2" aria-label="Pagination">@foreach ($arsips->getUrlRange(max(1, $arsips->currentPage() - 2), min($arsips->lastPage(), $arsips->currentPage() + 2)) as $page => $url)<a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $arsips->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $arsips->currentPage()])>{{ $page }}</a>@endforeach</nav>@endif
+                    @if ($arsips->hasPages())<nav class="flex justify-center gap-2" aria-label="Pagination">@foreach ($arsips->getUrlRange(max(1, min($arsips->currentPage(), $arsips->lastPage()) - 2), min($arsips->lastPage(), $arsips->currentPage() + 2)) as $page => $url)<a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $arsips->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $arsips->currentPage()])>{{ $page }}</a>@endforeach</nav>@endif
                 </div>
             @endif
 

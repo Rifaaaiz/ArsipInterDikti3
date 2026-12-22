@@ -195,7 +195,7 @@
 
             @if ($dataPeminjaman->hasPages())
                 <div class="pb-8 flex justify-center">
-                    @php($pages = $dataPeminjaman->getUrlRange(max(1, $dataPeminjaman->currentPage() - 2), min($dataPeminjaman->lastPage(), $dataPeminjaman->currentPage() + 2)))
+                    @php($pages = $dataPeminjaman->getUrlRange(max(1, min($dataPeminjaman->currentPage(), $dataPeminjaman->lastPage()) - 2), min($dataPeminjaman->lastPage(), $dataPeminjaman->currentPage() + 2)))
                     <nav class="flex items-center gap-2" aria-label="Pagination">
                         @if ($dataPeminjaman->onFirstPage())<span class="rounded border border-gray-200 px-3 py-2 text-gray-300">‹</span>@else<a href="{{ $dataPeminjaman->previousPageUrl() }}" class="rounded border border-gray-300 px-3 py-2 text-gray-700 hover:bg-gray-50">‹</a>@endif
                         @foreach ($pages as $page => $url)<a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $dataPeminjaman->currentPage(), 'border border-gray-300 text-gray-700 hover:bg-gray-50' => $page !== $dataPeminjaman->currentPage()])>{{ $page }}</a>@endforeach

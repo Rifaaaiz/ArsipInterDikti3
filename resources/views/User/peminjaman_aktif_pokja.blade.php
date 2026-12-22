@@ -243,7 +243,7 @@
                     @if (! $peminjamans->onFirstPage())
                         <a href="{{ $peminjamans->previousPageUrl() }}" class="rounded border px-3 py-2">‹</a>
                     @endif
-                    @foreach ($peminjamans->getUrlRange(max(1, $peminjamans->currentPage() - 2), min($peminjamans->lastPage(), $peminjamans->currentPage() + 2)) as $page => $url)
+                    @foreach ($peminjamans->getUrlRange(max(1, min($peminjamans->currentPage(), $peminjamans->lastPage()) - 2), min($peminjamans->lastPage(), $peminjamans->currentPage() + 2)) as $page => $url)
                         <a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $peminjamans->currentPage(), 'border text-gray-700' => $page !== $peminjamans->currentPage()])>{{ $page }}</a>
                     @endforeach
                     @if ($peminjamans->hasMorePages())

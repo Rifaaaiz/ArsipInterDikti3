@@ -229,7 +229,7 @@
             @if ($riwayatPeminjaman->hasPages())
                 <div class="mt-6">
                     <nav class="flex justify-center gap-2" aria-label="Pagination">
-                        @foreach ($riwayatPeminjaman->getUrlRange(max(1, $riwayatPeminjaman->currentPage() - 2), min($riwayatPeminjaman->lastPage(), $riwayatPeminjaman->currentPage() + 2)) as $page => $url)
+                        @foreach ($riwayatPeminjaman->getUrlRange(max(1, min($riwayatPeminjaman->currentPage(), $riwayatPeminjaman->lastPage()) - 2), min($riwayatPeminjaman->lastPage(), $riwayatPeminjaman->currentPage() + 2)) as $page => $url)
                             <a href="{{ $url }}" @class(['rounded px-3 py-2 text-sm font-semibold', 'bg-blue-600 text-white' => $page === $riwayatPeminjaman->currentPage(), 'border border-gray-300 text-gray-700' => $page !== $riwayatPeminjaman->currentPage()])>{{ $page }}</a>
                         @endforeach
                     </nav>
