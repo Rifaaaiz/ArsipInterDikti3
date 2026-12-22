@@ -71,7 +71,15 @@ class SyncArsipFilesToCloudinary extends Command
                     fclose($stream);
                 }
 
-                if (! $adapter->existsInCloud($path)) {
+                // CDN bisa menyimpan cache 404 dari pengecekan sebelum upload; beri waktu.
+                $verified = false;
+                for ($i = 0; $i < 6 && ! $verified; $i++) {
+                    $verified = $adapter->existsInCloud($path);
+                    if (! $verified) {
+                        sleep(5);
+                    }
+                }
+                if (! $verified) {
                     throw new \RuntimeException('verifikasi setelah upload gagal');
                 }
 
