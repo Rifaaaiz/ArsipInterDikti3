@@ -24,7 +24,7 @@ class CleanupQaDataTest extends TestCase
 
         Schema::create('users', function (Blueprint $t): void {
             $t->id(); $t->string('username')->unique(); $t->string('name'); $t->string('password');
-            $t->string('role')->default('user'); $t->string('status')->default('active'); $t->timestamps();
+            $t->unsignedBigInteger('role_id')->nullable(); $t->string('status')->default('active'); $t->timestamps();
         });
         Schema::create('arsips', function (Blueprint $t): void {
             $t->id(); $t->string('nama_arsip'); $t->unsignedBigInteger('uploaded_by')->nullable();
@@ -149,7 +149,8 @@ class CleanupQaDataTest extends TestCase
         $this->assertSame(8, DB::table('users')->count());
 
         $this->app['env'] = 'production';
-        config(['filesystems.disks.arsip.driver' => 'cloudinary_private']);
+        // Empty Cloudinary URL: the backup listing fails and is only logged, no network call.
+        config(['filesystems.disks.arsip.driver' => 'cloudinary_private', 'cloudinary.cloud_url' => '']);
         $migration->up();
 
         $this->assertSame(6, DB::table('users')->count());
