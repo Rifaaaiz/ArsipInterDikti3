@@ -24,7 +24,7 @@ class CleanupQaDataTest extends TestCase
 
         Schema::create('users', function (Blueprint $t): void {
             $t->id(); $t->string('username')->unique(); $t->string('name'); $t->string('password');
-            $t->string('status')->default('active'); $t->timestamps();
+            $t->string('role')->default('user'); $t->string('status')->default('active'); $t->timestamps();
         });
         Schema::create('arsips', function (Blueprint $t): void {
             $t->id(); $t->string('nama_arsip'); $t->unsignedBigInteger('uploaded_by')->nullable();
@@ -135,6 +135,22 @@ class CleanupQaDataTest extends TestCase
     {
         $this->artisan('simarsip:cleanup-qa', ['--execute' => true])->assertExitCode(0);
         $this->artisan('simarsip:cleanup-qa', ['--execute' => true])->assertExitCode(0);
+
+        $this->assertSame(6, DB::table('users')->count());
+        $this->assertSame([100], DB::table('arsips')->pluck('id')->all());
+    }
+
+    public function test_execute_migration_runs_only_in_production_with_cloudinary_disk(): void
+    {
+        $migration = require database_path('migrations/2026_12_23_100000_execute_qa_cleanup.php');
+
+        // Local/testing environment: nothing happens.
+        $migration->up();
+        $this->assertSame(8, DB::table('users')->count());
+
+        $this->app['env'] = 'production';
+        config(['filesystems.disks.arsip.driver' => 'cloudinary_private']);
+        $migration->up();
 
         $this->assertSame(6, DB::table('users')->count());
         $this->assertSame([100], DB::table('arsips')->pluck('id')->all());

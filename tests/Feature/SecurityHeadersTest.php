@@ -91,6 +91,17 @@ class SecurityHeadersTest extends TestCase
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
+    public function test_error_responses_keep_platform_headers_because_nginx_skips_them(): void
+    {
+        config(['security.platform_headers' => ['X-Content-Type-Options', 'X-Frame-Options']]);
+
+        $response = $this->get('/halaman-yang-tidak-ada');
+
+        $response->assertNotFound();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
     public function test_no_blade_view_uses_inline_event_handlers_or_unnonced_scripts(): void
     {
         $views = new \RecursiveIteratorIterator(

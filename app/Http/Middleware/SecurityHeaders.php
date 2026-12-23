@@ -8,6 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
+    private const PLATFORM_HEADER_STATUSES = [200, 201, 204, 206, 301, 302, 303, 304, 307, 308];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -18,7 +20,11 @@ class SecurityHeaders
         }
         $response->headers->remove('X-Powered-By');
 
-        $platformHeaders = array_map('strtolower', config('security.platform_headers', []));
+        // nginx `add_header` (without `always`) only covers these statuses; on any other status
+        // (404, 419, 500, ...) the platform adds nothing, so the application must set the header.
+        $platformHeaders = in_array($response->getStatusCode(), self::PLATFORM_HEADER_STATUSES, true)
+            ? array_map('strtolower', config('security.platform_headers', []))
+            : [];
 
         foreach (config('security.headers', []) as $name => $value) {
             if (in_array(strtolower($name), $platformHeaders, true)) {
