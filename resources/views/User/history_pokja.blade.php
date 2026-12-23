@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>History Arsip Pokja - SIMARSIP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="flex min-h-screen bg-[#f4f4f5] font-sans text-gray-800">
@@ -32,7 +32,7 @@
                 </a>
                 
                 <div class="pt-2">
-                    <button onclick="toggleMenuArsip()" class="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-gray-200 transition-colors focus:outline-none">
+                    <button data-action="toggleMenuArsip" class="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-gray-200 transition-colors focus:outline-none">
                         <span class="flex items-center gap-3"><i class="fa-regular fa-folder"></i> Arsip Pokja</span>
                         <i id="ikon-panah" class="fa-solid fa-chevron-right text-xs transition-transform duration-300"></i>
                     </button>
@@ -60,7 +60,7 @@
                 </a>
             </nav>
         </div>
-         <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin logout?');">
+         <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
@@ -314,7 +314,7 @@
     </div>
 
     <!-- SCRIPT ANIMASI MENU -->
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         function toggleMenuArsip() {
             const submenu = document.getElementById('submenu-arsip');
             const ikonPanah = document.getElementById('ikon-panah');
@@ -573,7 +573,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');

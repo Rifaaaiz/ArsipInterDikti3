@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Surat Keluar {{ $pokja->name }} - Super Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root { --sidebar-width: 16rem; --sidebar-height: 100dvh; }
@@ -140,7 +140,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const dateFilter = document.querySelector('[data-date-filter]');
         const datePlaceholder = document.querySelector('[data-date-placeholder]');

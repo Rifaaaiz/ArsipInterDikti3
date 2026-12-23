@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Validasi Usulan Upload - SIMARSIP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-[#f8f9fa] flex font-sans text-gray-800">
@@ -54,7 +54,7 @@
             </nav>
         </div>
 
-        <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin logout?');">
+        <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
@@ -167,8 +167,8 @@
     <x-logout-confirmation />
 </body>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script nonce="{{ app('csp.nonce') }}">
         function toggleMenuArsip() {
             const submenu = document.getElementById('submenu-arsip');
             const ikonPanah = document.getElementById('ikon-panah');

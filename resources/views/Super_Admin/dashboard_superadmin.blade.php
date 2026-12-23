@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Super Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root { --sidebar-width: 256px; }
@@ -241,8 +241,8 @@
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script nonce="{{ app('csp.nonce') }}">
         const pageBody = document.body;
         const sidebar = document.getElementById('superadmin-sidebar');
         const sidebarToggle = document.getElementById('sidebar-toggle');

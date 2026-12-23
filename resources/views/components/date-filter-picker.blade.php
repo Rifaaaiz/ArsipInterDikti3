@@ -12,7 +12,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     document.querySelectorAll('input[type="date"]').forEach((dateFilter) => {
         const form = dateFilter.closest('form');
         if (!form || form.method.toLowerCase() !== 'get') return;

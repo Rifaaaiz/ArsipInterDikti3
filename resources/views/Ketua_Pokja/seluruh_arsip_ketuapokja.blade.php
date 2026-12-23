@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Seluruh Arsip - SIMARSIP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="flex min-h-screen bg-[#f4f4f5] font-sans text-gray-800">
@@ -41,7 +41,7 @@
                 </a>
             </nav>
         </div>
-        <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin logout?');">
+        <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
@@ -219,7 +219,7 @@
         </section>
     </div>
 
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         const klasifikasiRoot = document.querySelector('[data-klasifikasi-root]');
         const klasifikasiModal = klasifikasiRoot.querySelector('[data-klasifikasi-modal]');
         const klasifikasiTrigger = klasifikasiRoot.querySelector('[data-klasifikasi-trigger]');
@@ -394,7 +394,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');

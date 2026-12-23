@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola User - Super Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root { --sidebar-width: 256px; }
@@ -46,7 +46,7 @@
                     <a href="{{ route('superadmin.users', array_merge(request()->query(), ['delete_mode' => $deleteMode ? 0 : 1])) }}" class="rounded-lg {{ $deleteMode ? 'bg-red-600 text-white' : 'bg-[#e9edf7] text-gray-700' }} px-5 py-2.5 text-sm font-bold shadow-sm hover:opacity-95 transition">
                         {{ $deleteMode ? 'Batal Hapus' : 'Hapus User' }}
                     </a>
-                    <button type="button" onclick="toggleModal('modal-tambah-user')" class="bg-blue-600 text-white rounded-lg px-5 py-2.5 text-sm font-bold hover:bg-blue-700 shadow-sm transition">Tambahkan User</button>
+                    <button type="button" data-action="toggleModal" data-action-arg="modal-tambah-user" class="bg-blue-600 text-white rounded-lg px-5 py-2.5 text-sm font-bold hover:bg-blue-700 shadow-sm transition">Tambahkan User</button>
                 </div>
             </div>
 
@@ -318,7 +318,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         (() => {
             const pageBody = document.body;
             const sidebarToggle = document.getElementById('sidebar-toggle');
@@ -746,7 +746,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');

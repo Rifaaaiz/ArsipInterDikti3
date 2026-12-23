@@ -19,7 +19,8 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (Auth::attempt($credentials)) {
+        // Inactive accounts get the same generic error as a wrong password.
+        if (Auth::attemptWhen($credentials, fn ($user) => $user->isActive())) {
             $request->session()->regenerate();
 
             $role = Auth::user()->role?->slug;

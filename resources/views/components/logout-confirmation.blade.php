@@ -1,3 +1,4 @@
+<x-ui-actions />
 <div id="logout-confirmation" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" aria-hidden="true">
     <div data-logout-overlay class="absolute inset-0 bg-slate-950/50 opacity-0 transition-opacity duration-200"></div>
     <section data-logout-dialog class="relative w-full max-w-sm translate-y-2 scale-95 rounded-2xl bg-white p-6 opacity-0 shadow-2xl transition duration-200" role="dialog" aria-modal="true" aria-labelledby="logout-confirmation-title">
@@ -13,7 +14,7 @@
     </section>
 </div>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('logout-confirmation');
         if (!modal) return;

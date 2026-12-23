@@ -77,4 +77,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(PeminjamanValidation::class, 'validator_id');
     }
+
+    /**
+     * Only active accounts may log in or keep a session. The column defaults to "active",
+     * so a model that has not been reloaded from the database (status null) counts as active.
+     */
+    public function isActive(): bool
+    {
+        return ($this->status ?? 'active') === 'active';
+    }
 }

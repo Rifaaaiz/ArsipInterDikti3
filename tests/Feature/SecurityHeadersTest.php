@@ -50,4 +50,67 @@ class SecurityHeadersTest extends TestCase
         $this->post('/login', ['username' => 'tidak-ada', 'password' => 'salah'])
             ->assertStatus(429);
     }
+    public function test_script_policy_uses_nonce_without_unsafe_inline_or_eval(): void
+    {
+        $response = $this->get('/login');
+
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        preg_match("/script-src ([^;]+)/", $policy, $scriptSrc);
+        $this->assertNotEmpty($scriptSrc);
+        $this->assertStringNotContainsString("'unsafe-inline'", $scriptSrc[1]);
+        $this->assertStringNotContainsString("'unsafe-eval'", $scriptSrc[1]);
+        $this->assertMatchesRegularExpression("/'nonce-([A-Za-z0-9+\/=]{20,})'/", $scriptSrc[1]);
+
+        preg_match("/'nonce-([^']+)'/", $scriptSrc[1], $nonce);
+        preg_match_all('/<script\b[^>]*>/i', $response->getContent(), $tags);
+        $this->assertNotEmpty($tags[0]);
+        foreach ($tags[0] as $tag) {
+            $this->assertStringContainsString('nonce="'.$nonce[1].'"', $tag);
+        }
+    }
+
+    public function test_nonce_changes_per_request(): void
+    {
+        $first = (string) $this->get('/login')->headers->get('Content-Security-Policy');
+        $this->refreshApplication();
+        $second = (string) $this->get('/login')->headers->get('Content-Security-Policy');
+
+        preg_match("/'nonce-([^']+)'/", $first, $a);
+        preg_match("/'nonce-([^']+)'/", $second, $b);
+        $this->assertNotSame($a[1], $b[1]);
+    }
+
+    public function test_platform_headers_are_not_sent_twice(): void
+    {
+        config(['security.platform_headers' => ['X-Content-Type-Options', 'X-Frame-Options']]);
+
+        $response = $this->get('/login');
+
+        $response->assertHeaderMissing('X-Content-Type-Options');
+        $response->assertHeaderMissing('X-Frame-Options');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    public function test_no_blade_view_uses_inline_event_handlers_or_unnonced_scripts(): void
+    {
+        $views = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views'))
+        );
+
+        foreach ($views as $file) {
+            if (! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $html = file_get_contents($file->getPathname());
+            $this->assertDoesNotMatchRegularExpression(
+                '/\son[a-z]+\s*=\s*["\']/i',
+                $html,
+                $file->getPathname().' uses an inline event handler; use data-action instead.'
+            );
+            preg_match_all('/<script\b[^>]*>/i', $html, $tags);
+            foreach ($tags[0] as $tag) {
+                $this->assertStringContainsString('nonce=', $tag, $file->getPathname().' has a <script> without nonce.');
+            }
+        }
+    }
 }

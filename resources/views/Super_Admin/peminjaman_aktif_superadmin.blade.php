@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Peminjaman Aktif - Super Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root { --sidebar-width: 256px; }
@@ -311,7 +311,7 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         const pageBody = document.body;
         const sidebarToggle = document.getElementById('sidebar-toggle');
         const sidebarBackdrop = document.getElementById('sidebar-backdrop');
@@ -531,7 +531,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');

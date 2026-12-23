@@ -23,3 +23,6 @@ yarn-error.log
 audit-result.txt
 audit.json
 update-preview.txt
+
+# EthioDeploy CLI (link project lokal)
+.ethiodeploy/

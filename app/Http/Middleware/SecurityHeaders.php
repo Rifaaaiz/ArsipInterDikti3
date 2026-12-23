@@ -18,10 +18,21 @@ class SecurityHeaders
         }
         $response->headers->remove('X-Powered-By');
 
+        $platformHeaders = array_map('strtolower', config('security.platform_headers', []));
+
         foreach (config('security.headers', []) as $name => $value) {
+            if (in_array(strtolower($name), $platformHeaders, true)) {
+                continue;
+            }
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);
             }
+        }
+
+        // The hosting platform already adds these to every response; drop the copies set
+        // by the application (including controllers) so each header is sent only once.
+        foreach ($platformHeaders as $name) {
+            $response->headers->remove($name);
         }
 
         $this->applyContentSecurityPolicy($response);
@@ -49,9 +60,11 @@ class SecurityHeaders
             return;
         }
 
+        $nonce = "'nonce-".app('csp.nonce')."'";
         $directives = [];
         foreach (config('security.csp.directives', []) as $directive => $sources) {
-            $directives[] = trim($directive.' '.implode(' ', (array) $sources));
+            $sources = array_map(fn ($source) => $source === "'nonce'" ? $nonce : $source, (array) $sources);
+            $directives[] = trim($directive.' '.implode(' ', $sources));
         }
 
         if ($reportUri = config('security.csp.report_uri')) {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Penghapusan Arsip - Super Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script nonce="{{ app('csp.nonce') }}" src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root { --sidebar-width: 256px; }
@@ -270,7 +270,7 @@
             </div>
         </section>
     </div>
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         (() => {
             const root = document.querySelector('[data-klasifikasi-root]');
             if (!root) return;
@@ -489,7 +489,7 @@
                 resizeHandle.addEventListener('pointercancel', stopResize);
             });
 
-            document.getElementById('sidebar-archive-toggle').addEventListener('click', (event) => {
+            document.getElementById('sidebar-archive-toggle')?.addEventListener('click', (event) => {
                 const button = event.currentTarget;
                 const submenu = document.getElementById('sidebar-archive-submenu');
                 const chevron = document.getElementById('sidebar-archive-chevron');
@@ -541,7 +541,7 @@
     }
 </style>
 
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     (() => {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const filterForms = Array.from(document.forms).filter((form) => form.method.toLowerCase() === 'get');

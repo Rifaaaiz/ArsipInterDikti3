@@ -122,7 +122,7 @@
 </aside>
 <div id="sidebar-backdrop" class="fixed inset-0 z-20 hidden bg-black/50 md:hidden"></div>
 @if (request()->routeIs('superadmin.surat-masuk*', 'superadmin.surat-keluar*', 'superadmin.arsip-vital.*'))
-    <script>
+    <script nonce="{{ app('csp.nonce') }}">
         document.addEventListener('DOMContentLoaded', () => {
             const widthHandle = document.getElementById('sidebar-resize-handle');
             const heightHandle = document.getElementById('sidebar-resize-height');
@@ -173,7 +173,7 @@
         });
     </script>
 @endif
-<script>
+<script nonce="{{ app('csp.nonce') }}">
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('[data-sidebar-archive-toggle]')?.addEventListener('click', (event) => {
             const button = event.currentTarget;

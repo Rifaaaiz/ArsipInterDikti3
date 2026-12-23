@@ -21,19 +21,35 @@ return [
     ],
 
     /*
+    | Header yang sudah dipasang platform hosting (mis. Nginx EthioDeploy) pada setiap
+    | response. Aplikasi tidak mengirimnya lagi agar header tidak ganda.
+    | Contoh: SECURITY_PLATFORM_HEADERS="X-Content-Type-Options,X-Frame-Options"
+    */
+    'platform_headers' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SECURITY_PLATFORM_HEADERS', ''))
+    ))),
+
+    /*
     |--------------------------------------------------------------------------
     | Content Security Policy
     |--------------------------------------------------------------------------
     |
     | Disusun dari asset yang benar-benar dipakai view Blade:
     | - cdn.tailwindcss.com          : Tailwind Play CDN (menyuntik <style>)
-    | - cdn.jsdelivr.net             : Alpine.js (butuh 'unsafe-eval') dan SweetAlert2
+    | - cdn.jsdelivr.net             : SweetAlert2
     | - cdnjs.cloudflare.com         : Font Awesome 6.4.0 (CSS + webfont)
-    | - inline <script>, <style>, onclick/onsubmit : butuh 'unsafe-inline'
     |
-    | Default: enforce. Mode ini sudah diuji di browser headless pada 58
-    | halaman untuk 4 role tanpa pelanggaran (retest 22 Desember 2026). Jika menambah
-    | CDN/asset baru, set CSP_REPORT_ONLY=true sementara lalu cek console browser.
+    | Skrip: tanpa 'unsafe-inline' dan 'unsafe-eval'. Setiap <script> di Blade wajib
+    | memakai nonce="{{ app('csp.nonce') }}"; token "'nonce'" di bawah diganti
+    | middleware dengan nonce request. Jangan memakai atribut onclick/onsubmit;
+    | pakai data-action (lihat components/ui-actions.blade.php).
+    |
+    | Style: 'unsafe-inline' masih diperlukan karena Tailwind Play CDN dan
+    | SweetAlert2 menyuntik <style> saat runtime (tanpa nonce).
+    |
+    | Default: enforce. Jika menambah CDN/asset baru, set CSP_REPORT_ONLY=true
+    | sementara lalu cek console browser.
     |
     */
 
@@ -49,8 +65,7 @@ return [
             'object-src' => ["'none'"],
             'script-src' => [
                 "'self'",
-                "'unsafe-inline'",
-                "'unsafe-eval'",
+                "'nonce'",
                 'https://cdn.tailwindcss.com',
                 'https://cdn.jsdelivr.net',
             ],
